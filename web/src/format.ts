@@ -30,8 +30,16 @@ export function priceInput(cents: number | null): string {
   return `${euros},${rest}`;
 }
 
-export function formatDistance(km: number | null): string {
-  return km === null ? "" : `${integer.format(Math.round(km))} km`;
+export function formatDistance(km: number | null, estimated = false): string {
+  return km === null ? "" : `${estimated ? "≈ " : ""}${integer.format(Math.round(km))} km`;
+}
+
+/** Distance typed by hand ("812", "81,5 km"). */
+export function parseDistance(text: string): number | null | "invalid" {
+  const cleaned = text.replace(/km|[\s\u00a0\u202f]/gi, "").replace(",", ".");
+  if (cleaned === "") return null;
+  const km = /^\d{1,5}(\.\d+)?$/.test(cleaned) ? Number(cleaned) : 0;
+  return km > 0 ? km : "invalid";
 }
 
 export function formatDuration(minutes: number | null): string {

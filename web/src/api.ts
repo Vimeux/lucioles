@@ -34,7 +34,11 @@ export interface Trip {
   number: string | null;
   price_cents: number | null;
   distance_km: number | null;
+  /** Neither a real track nor a typed distance. */
+  distance_estimated: boolean;
+  distance_manual_km: number | null;
   track_source: string;
+  track_searched: boolean;
   note: string | null;
   photo_count: number;
   cover_photo: string | null;
@@ -70,6 +74,8 @@ export interface TripInput {
   note: string | null;
   /** `track_ref` of the run found by number: the trip gets its real track. */
   track_ref?: string | null;
+  /** Distance typed by the user. */
+  distance_manual_km: number | null;
 }
 
 export interface RunStop {
@@ -103,6 +109,7 @@ export interface Journey {
   note: string | null;
   trip_count: number;
   distance_km: number;
+  estimated_distances: number;
   price_cents: number | null;
   first_date: string | null;
 }
@@ -131,6 +138,7 @@ export interface PeriodStats {
 export interface Stats {
   trips: number;
   distance_km: number;
+  estimated_distances: number;
   duration_minutes: number;
   estimated_trips: number;
   price_cents: number | null;
@@ -208,6 +216,7 @@ export const api = {
   trip: (id: number) => request<Trip>("GET", `/trips/${id}`),
   createTrip: (input: TripInput) => request<Trip>("POST", "/trips", input),
   updateTrip: (id: number, input: TripInput) => request<Trip>("PUT", `/trips/${id}`, input),
+  findTrack: (id: number) => request<Trip>("POST", `/trips/${id}/track`),
   deleteTrip: (id: number) => request<void>("DELETE", `/trips/${id}`),
   tripPhotos: (id: number) => request<Photo[]>("GET", `/trips/${id}/photos`),
   journeyPhotos: (id: number) => request<Photo[]>("GET", `/journeys/${id}/photos`),

@@ -2,9 +2,10 @@
 
 import { api, ApiError, type Journey, type Mode, type Trip, type TripInput } from "../api";
 import { errorBox, h, toast } from "../dom";
-import { formatDistance, formatDuration, parsePrice, priceInput, todayIso } from "../format";
+import { formatDistance, formatDuration, parseDistance, parsePrice, priceInput, todayIso } from "../format";
 import { go } from "../router";
 import { stationPicker } from "../stationPicker";
+import { trackInfo } from "../tracks";
 import { trainSearch } from "../trainSearch";
 import { tripPhotos } from "./photos";
 
@@ -36,6 +37,9 @@ export async function tripFormView(
   let trainType: string | null = trip?.train_type ?? previous?.train_type ?? null;
   // Once the user picks the mode, stations no longer change it.
   let modeChosen = editing;
+
+  /** The saved trip: its distance is right as long as the stations do not change. */
+  let known = trip;
 
   const error = h("div");
   const onStationChange = (): void => {
@@ -90,6 +94,13 @@ export async function tripFormView(
     placeholder: "0,00",
   });
   const operator = h("input", { id: "operator", type: "text", autocomplete: "off" });
+  const distance = h("input", {
+    id: "distance",
+    type: "text",
+    inputmode: "decimal",
+    autocomplete: "off",
+    placeholder: "calculée",
+  });
   const note = h("textarea", { id: "note", rows: 3 });
 
   const journeySelect = h(
@@ -204,8 +215,10 @@ export async function tripFormView(
     const a = from.get();
     const b = to.get();
     const parts: string[] = [];
-    if (a && b && a.id !== b.id) {
-      // Great-circle distance, as the server computes it (straight line for now).
+    if (known && a?.id === known.from_station_id && b?.id === known.to_station_id && mode === known.mode) {
+      parts.push(formatDistance(known.distance_km, known.distance_estimated));
+    } else if (a && b && a.id !== b.id) {
+      // Great circle: the real distance is computed once the trip is saved.
       const rad = Math.PI / 180;
       const dLat = (b.latitude - a.latitude) * rad;
       const dLon = (b.longitude - a.longitude) * rad;
@@ -235,6 +248,7 @@ export async function tripFormView(
     price.value = priceInput(trip.price_cents);
     operator.value = trip.operator ?? "";
     note.value = trip.note ?? "";
+    distance.value = trip.distance_manual_km?.toLocaleString("fr-FR", { useGrouping: false }) ?? "";
     journeySelect.value = trip.journey_id ? String(trip.journey_id) : "";
   } else if (previous) {
     // "Next trip": leave from where the previous one arrived, same day and journey.
@@ -281,6 +295,7 @@ export async function tripFormView(
       { class: "more" },
       h("summary", {}, "Plus de détails"),
       h("div", { class: "field" }, h("label", { for: "operator" }, "Opérateur"), operator),
+      h("div", { class: "field" }, h("label", { for: "distance" }, "Distance (km), si tu la connais mieux"), distance),
     ),
     summary,
     h("div", { class: "actions" }, save),
@@ -299,6 +314,8 @@ export async function tripFormView(
     if (!date.value) return fail("Indique la date du trajet.");
     const cents = parsePrice(price.value);
     if (cents === "invalid") return fail("Prix invalide : écris par exemple 45,90.");
+    const km = parseDistance(distance.value);
+    if (km === "invalid") return fail("Distance invalide : écris par exemple 748.");
     if (!unknownTimes.checked && !departure.value && arrival.value) {
       return fail("Une heure d'arrivée demande aussi l'heure de départ.");
     }
@@ -328,6 +345,7 @@ export async function tripFormView(
         price_cents: cents,
         note: note.value || null,
         track_ref: trackRef,
+        distance_manual_km: km,
       };
       const saved: Trip = editing
         ? await api.updateTrip(options.tripId as number, input)
@@ -357,7 +375,12 @@ export async function tripFormView(
 
   if (editing && trip) {
     const gallery = await tripPhotos(trip.id);
+    const track = trackInfo(trip, (found) => {
+      known = found;
+      updateSummary();
+    });
     children.splice(1, 0, gallery.element);
+    children.push(track);
     const remove = h("button", { type: "button", class: "danger" }, "Supprimer ce trajet");
     remove.addEventListener("click", async () => {
       const count = gallery.count();

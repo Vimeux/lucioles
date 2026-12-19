@@ -12,7 +12,7 @@ export function tripCard(trip: Trip, showJourney = true): HTMLElement {
   const kind = [trip.train_type ?? (trip.mode === "bus" ? "Car" : "Train"), trip.number]
     .filter(Boolean)
     .join(" ");
-  const meta = [times, formatDuration(trip.duration_minutes), formatDistance(trip.distance_km)]
+  const meta = [times, formatDuration(trip.duration_minutes), formatDistance(trip.distance_km, trip.distance_estimated)]
     .filter(Boolean)
     .join(" · ");
   return h(

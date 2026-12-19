@@ -11,7 +11,7 @@ function journeyMeta(j: Journey): string {
   return [
     j.first_date && formatDate(j.first_date),
     `${j.trip_count} trajet${j.trip_count > 1 ? "s" : ""}`,
-    j.trip_count > 0 && formatDistance(j.distance_km),
+    j.trip_count > 0 && formatDistance(j.distance_km, j.estimated_distances > 0),
     j.price_cents !== null && formatPrice(j.price_cents),
   ]
     .filter(Boolean)

@@ -70,6 +70,13 @@ function figures(s: Stats): HTMLElement {
     tours >= 1
       ? `${tours.toLocaleString("fr-FR", { maximumFractionDigits: 1 })} ${plural(Math.floor(tours), "tour", "tours")} de la Terre`
       : `${Math.max(1, Math.round(tours * 100))} % du tour de la Terre`;
+  const distanceDetail = [
+    earth,
+    s.estimated_distances > 0 &&
+      `estimé pour ${s.estimated_distances} ${plural(s.estimated_distances, "trajet", "trajets")} sur ${s.trips}`,
+  ]
+    .filter(Boolean)
+    .join(" · ");
   const estimated =
     s.estimated_trips === 0
       ? ""
@@ -86,7 +93,7 @@ function figures(s: Stats): HTMLElement {
   return h(
     "div",
     { class: "figures" },
-    figure(formatDistance(s.distance_km), "à vol d'oiseau", earth),
+    figure(formatDistance(s.distance_km, s.estimated_distances > 0), "parcourus", distanceDetail),
     figure(
       `${s.estimated_trips > 0 ? "≈ " : ""}${formatLongDuration(s.duration_minutes)}`,
       "à bord",
