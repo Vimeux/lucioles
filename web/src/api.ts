@@ -1,0 +1,234 @@
+// Typed access to the Lucioles API.
+
+export type Mode = "train" | "bus";
+
+export interface Station {
+  id: number;
+  name: string;
+  country: string | null;
+  kind: Mode;
+  time_zone: string | null;
+  latitude: number;
+  longitude: number;
+  source: string;
+}
+
+export interface Trip {
+  id: number;
+  journey_id: number | null;
+  journey_title: string | null;
+  from_station_id: number;
+  from_name: string;
+  from_country: string | null;
+  to_station_id: number;
+  to_name: string;
+  to_country: string | null;
+  departure_date: string;
+  departure_time: string | null;
+  arrival_date: string | null;
+  arrival_time: string | null;
+  duration_minutes: number | null;
+  mode: Mode;
+  train_type: string | null;
+  operator: string | null;
+  number: string | null;
+  price_cents: number | null;
+  distance_km: number | null;
+  track_source: string;
+  note: string | null;
+  photo_count: number;
+  cover_photo: string | null;
+}
+
+export interface Photo {
+  id: number;
+  trip_id: number;
+  file: string;
+  caption: string | null;
+  /** Local time at the departure station: "2025-07-20T18:30". */
+  taken_at: string | null;
+  width: number;
+  height: number;
+}
+
+export const photoUrl = (file: string): string => `/api/photos/files/${file}`;
+export const thumbUrl = (file: string): string => photoUrl(file.replace(/\.jpg$/, "-thumb.jpg"));
+
+export interface TripInput {
+  journey_id: number | null;
+  from_station_id: number;
+  to_station_id: number;
+  departure_date: string;
+  departure_time: string | null;
+  arrival_date?: string | null;
+  arrival_time: string | null;
+  mode: Mode;
+  train_type: string | null;
+  operator: string | null;
+  number: string | null;
+  price_cents: number | null;
+  note: string | null;
+  /** `track_ref` of the run found by number: the trip gets its real track. */
+  track_ref?: string | null;
+}
+
+export interface RunStop {
+  name: string;
+  /** Local time at this stop. */
+  arrival_time: string | null;
+  station: Station | null;
+}
+
+export interface Run {
+  track_ref: string;
+  name: string;
+  number: string;
+  operator: string | null;
+  train_type: string | null;
+  departure_time: string;
+  stops: RunStop[];
+}
+
+export interface TrainSearchResult {
+  timetable_date: string;
+  /** The date is too old: current timetable, same weekday. */
+  approximate: boolean;
+  runs: Run[];
+}
+
+export interface Journey {
+  id: number;
+  title: string;
+  started_on: string | null;
+  note: string | null;
+  trip_count: number;
+  distance_km: number;
+  price_cents: number | null;
+  first_date: string | null;
+}
+
+export interface JourneyInput {
+  title: string;
+  started_on: string | null;
+  note: string | null;
+}
+
+export interface FamilyStats {
+  family: string;
+  trips: number;
+  distance_km: number;
+  duration_minutes: number;
+  estimated_trips: number;
+}
+
+export interface PeriodStats {
+  /** Year, or month (1 to 12) when a year is chosen. */
+  period: number;
+  trips: number;
+  distance_km: number;
+}
+
+export interface Stats {
+  trips: number;
+  distance_km: number;
+  duration_minutes: number;
+  estimated_trips: number;
+  price_cents: number | null;
+  priced_trips: number;
+  cents_per_km: number | null;
+  stations: number;
+  countries: string[];
+  families: FamilyStats[];
+  periods: PeriodStats[];
+  years: number[];
+}
+
+export interface Status {
+  version: string;
+  postgis: string;
+  stations: number;
+  stations_train: number;
+  stations_bus: number;
+  countries: number;
+  trips: number;
+}
+
+export class ApiError extends Error {}
+
+async function request<T>(method: string, path: string, body?: unknown): Promise<T> {
+  // A FormData sets its own Content-Type (multipart boundary).
+  const json = body !== undefined && !(body instanceof FormData);
+  let response: Response;
+  try {
+    response = await fetch(`/api${path}`, {
+      method,
+      headers: !json ? undefined : { "Content-Type": "application/json" },
+      body: json ? JSON.stringify(body) : (body as FormData | undefined),
+    });
+  } catch {
+    throw new ApiError("Serveur injoignable. Tailscale est-il actif ?");
+  }
+  if (response.status === 204) return undefined as T;
+  const text = await response.text();
+  let data: unknown = null;
+  try {
+    data = text ? JSON.parse(text) : null;
+  } catch {
+    // Non-JSON error (e.g. malformed request rejected by the server).
+  }
+  if (!response.ok) {
+    const message =
+      data && typeof data === "object" && "error" in data
+        ? String((data as { error: unknown }).error)
+        : `Erreur ${response.status}.`;
+    throw new ApiError(message);
+  }
+  return data as T;
+}
+
+export const api = {
+  status: () => request<Status>("GET", "/status"),
+  stats: (filter: { year?: number; mode?: Mode }) => {
+    const params = new URLSearchParams();
+    if (filter.year !== undefined) params.set("year", String(filter.year));
+    if (filter.mode) params.set("mode", filter.mode);
+    return request<Stats>("GET", `/stats?${params}`);
+  },
+  searchStations: (q: string) =>
+    request<Station[]>("GET", `/stations?q=${encodeURIComponent(q)}&limit=8`),
+  station: (id: number) => request<Station>("GET", `/stations/${id}`),
+  createStation: (input: { name: string; kind: Mode; latitude: number; longitude: number }) =>
+    request<Station>("POST", "/stations", input),
+  trains: (query: { station_id: number; date: string; number: string; mode: Mode }) =>
+    request<TrainSearchResult>(
+      "GET",
+      `/trains?${new URLSearchParams({ ...query, station_id: String(query.station_id) })}`,
+    ),
+  trips: () => request<Trip[]>("GET", "/trips"),
+  trip: (id: number) => request<Trip>("GET", `/trips/${id}`),
+  createTrip: (input: TripInput) => request<Trip>("POST", "/trips", input),
+  updateTrip: (id: number, input: TripInput) => request<Trip>("PUT", `/trips/${id}`, input),
+  deleteTrip: (id: number) => request<void>("DELETE", `/trips/${id}`),
+  tripPhotos: (id: number) => request<Photo[]>("GET", `/trips/${id}/photos`),
+  journeyPhotos: (id: number) => request<Photo[]>("GET", `/journeys/${id}/photos`),
+  addPhoto: (
+    tripId: number,
+    photo: { uploadId: string; image: Blob; thumb: Blob; takenAt: string | null },
+  ) => {
+    const form = new FormData();
+    form.set("upload_id", photo.uploadId);
+    if (photo.takenAt) form.set("taken_at", photo.takenAt);
+    form.set("image", photo.image, "image.jpg");
+    form.set("thumb", photo.thumb, "thumb.jpg");
+    return request<Photo>("POST", `/trips/${tripId}/photos`, form);
+  },
+  updatePhoto: (id: number, input: { caption: string | null }) =>
+    request<Photo>("PUT", `/photos/${id}`, input),
+  deletePhoto: (id: number) => request<void>("DELETE", `/photos/${id}`),
+  journeys: () => request<Journey[]>("GET", "/journeys"),
+  journey: (id: number) => request<Journey>("GET", `/journeys/${id}`),
+  createJourney: (input: JourneyInput) => request<Journey>("POST", "/journeys", input),
+  updateJourney: (id: number, input: JourneyInput) =>
+    request<Journey>("PUT", `/journeys/${id}`, input),
+  deleteJourney: (id: number) => request<void>("DELETE", `/journeys/${id}`),
+};

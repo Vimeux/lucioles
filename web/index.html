@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#0b1226" />
+    <meta name="color-scheme" content="dark" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="Lucioles" />
+    <title>Lucioles</title>
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <link rel="icon" href="/icon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="stylesheet" href="/src/style.css" />
+  </head>
+  <body>
+    <canvas id="sky" aria-hidden="true"></canvas>
+    <main id="app" aria-live="polite"></main>
+    <nav class="tabs" aria-label="Navigation">
+      <a href="#/" data-route="map"><span aria-hidden="true">✦</span>Carte</a>
+      <a href="#/journal" data-route="journal"><span aria-hidden="true">☰</span>Journal</a>
+      <a href="#/nouveau" data-route="new" class="add" aria-label="Nouveau trajet"><span aria-hidden="true">＋</span></a>
+      <a href="#/voyages" data-route="journeys"><span aria-hidden="true">◎</span>Voyages</a>
+      <a href="#/stats" data-route="stats"><span aria-hidden="true">▥</span>Stats</a>
+    </nav>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

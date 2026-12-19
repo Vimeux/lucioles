@@ -1,0 +1,84 @@
+# Lucioles on a home server, in ~/docker/lucioles/.
+# Secrets live in .env next to this file (chmod 600, never committed): DB_PASSWORD, LUCIOLES_IMAGE.
+#
+#   docker compose up -d                                     database + app
+#   docker compose run --rm import-stations                  (re)import data/stations.csv
+#
+# No published port: Traefik reaches the app on the `proxy` network (alias lucioles, port 8080),
+# reachable through Tailscale only.
+name: lucioles
+
+x-hardening: &hardening
+  read_only: true
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  logging:
+    driver: json-file
+    options: { max-size: "10m", max-file: "5" }
+
+services:
+  db:
+    image: postgis/postgis:18-3.6-alpine@sha256:c53a483fc274072dfa02cd491efa79f3c8ae0a10774a0ece6c9c53b6a632cdef
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: lucioles
+      POSTGRES_DB: lucioles
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD missing in .env}
+      TZ: Europe/Paris
+    volumes:
+      - db:/var/lib/postgresql
+    networks: [internal]
+    mem_limit: 512m
+    shm_size: 128m
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U lucioles -d lucioles -h 127.0.0.1"]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+    logging:
+      driver: json-file
+      options: { max-size: "10m", max-file: "5" }
+
+  app:
+    <<: *hardening
+    image: ${LUCIOLES_IMAGE:-lucioles:local}
+    build: ./src
+    restart: unless-stopped
+    environment:
+      DATABASE_URL: postgres://lucioles:${DB_PASSWORD}@db:5432/lucioles
+      PHOTOS_DIR: /photos
+      # Empty: search by train number turned off.
+      TRANSITOUS_USER_AGENT: ${TRANSITOUS_USER_AGENT:-}
+    volumes:
+      - ./photos:/photos        # owned by the container user (65532), mode 755
+    depends_on:
+      db: { condition: service_healthy }
+    mem_limit: 256m
+    pids_limit: 128
+    networks:
+      internal: {}
+      proxy: { aliases: [lucioles] }
+
+  import-stations:
+    <<: *hardening
+    image: ${LUCIOLES_IMAGE:-lucioles:local}
+    profiles: [tools]
+    command: [import-stations, /data/stations.csv]
+    environment:
+      DATABASE_URL: postgres://lucioles:${DB_PASSWORD}@db:5432/lucioles
+    volumes:
+      - ./data:/data:ro
+    depends_on:
+      db: { condition: service_healthy }
+    networks: [internal]
+
+volumes:
+  db:
+
+networks:
+  # Database network, no access to the outside.
+  internal:
+    internal: true
+  # Traefik's network (~/docker/traefik). Also gives the app outbound access (Transitous, step 6).
+  proxy:
+    external: true

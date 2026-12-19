@@ -1,0 +1,57 @@
+{
+ "stopTimes": [
+  {
+   "mode": "REGIONAL_RAIL",
+   "displayName": "A",
+   "tripShortName": "NEMO42",
+   "agencyName": "RER",
+   "tripId": "20261220_23:28_fr-reseau-urbain-et-interurbain-dile-de-france-mobilites_IDFM:TN:SNCF:b7eb9b3d-2d5c-4980-a6e3-80ab1df22af2",
+   "place": {
+    "name": "Gare de Lyon",
+    "lat": 48.843402999999995,
+    "lon": 2.3763656999999996,
+    "scheduledDeparture": "2026-12-20T23:00:00Z",
+    "scheduledArrival": "2026-12-20T22:59:00Z"
+   }
+  },
+  {
+   "mode": "HIGHSPEED_RAIL",
+   "displayName": "TGV Lyria 9763",
+   "tripShortName": "9763",
+   "agencyName": "SNCF VOYAGEURS",
+   "tripId": "20261221_08:18_fr-horaires-sncf_FR:ServiceJourney::SN9763FERRE_12760951",
+   "place": {
+    "name": "Paris Gare de Lyon Hall 1 - 2",
+    "lat": 48.844944999999996,
+    "lon": 2.373481,
+    "scheduledDeparture": "2026-12-21T07:18:00Z"
+   }
+  },
+  {
+   "mode": "HIGHSPEED_RAIL",
+   "displayName": "TGV INOUI 6107",
+   "tripShortName": "6107",
+   "agencyName": "SNCF VOYAGEURS",
+   "tripId": "20261221_09:38_fr-horaires-sncf_FR:ServiceJourney::SN6107FERRE_12786500",
+   "place": {
+    "name": "Paris Gare de Lyon Hall 1 - 2",
+    "lat": 48.844944999999996,
+    "lon": 2.373481,
+    "scheduledDeparture": "2026-12-21T08:38:00Z"
+   }
+  },
+  {
+   "mode": "HIGHSPEED_RAIL",
+   "displayName": "TGV INOUI 6609",
+   "tripShortName": "6609",
+   "agencyName": "SNCF VOYAGEURS",
+   "tripId": "20261221_10:00_fr-horaires-sncf_FR:ServiceJourney::SN6609FERRE_12292702",
+   "place": {
+    "name": "Paris Gare de Lyon Hall 1 - 2",
+    "lat": 48.844944999999996,
+    "lon": 2.373481,
+    "scheduledDeparture": "2026-12-21T09:00:00Z"
+   }
+  }
+ ]
+}

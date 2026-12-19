@@ -1,0 +1,23 @@
+# PostGIS for local development only (the app runs with `cargo run`).
+#   docker compose -f dev/compose.yml up -d
+# Listens on 127.0.0.1:5433 so it never clashes with a local Postgres on 5432.
+name: lucioles-dev
+services:
+  db:
+    image: postgis/postgis:18-3.6-alpine@sha256:c53a483fc274072dfa02cd491efa79f3c8ae0a10774a0ece6c9c53b6a632cdef
+    platform: linux/amd64
+    environment:
+      POSTGRES_USER: lucioles
+      POSTGRES_PASSWORD: lucioles-dev
+      POSTGRES_DB: lucioles
+    ports:
+      - "127.0.0.1:5433:5432"
+    volumes:
+      - db:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U lucioles -d lucioles"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+volumes:
+  db:

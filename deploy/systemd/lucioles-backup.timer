@@ -1,0 +1,10 @@
+[Unit]
+Description=Sauvegarde quotidienne de Lucioles (rattrapée au réveil si manquée)
+
+[Timer]
+# In the evening: the server may sleep at night.
+OnCalendar=*-*-* 20:00:00 Europe/Paris
+Persistent=true
+
+[Install]
+WantedBy=timers.target

@@ -1,0 +1,17 @@
+{
+  "name": "lucioles-web",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "check": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "typescript": "~5.9.3",
+    "vite": "~6.4.6"
+  },
+  "dependencies": {
+    "maplibre-gl": "6.20.0"
+  }
+}

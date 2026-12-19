@@ -1,0 +1,14 @@
+# Traefik route, copied to ~/docker/traefik/dynamic/lucioles.yml (adapt the host).
+http:
+  routers:
+    lucioles:
+      rule: "Host(`lucioles.example.org`)"
+      entryPoints:
+        - websecure
+      service: lucioles                # carnet de voyages, sans mot de passe : Tailscale uniquement
+
+  services:
+    lucioles:
+      loadBalancer:
+        servers:
+          - url: "http://lucioles:8080"  # alias réseau de lucioles-app-1 sur "proxy" (~/docker/lucioles)

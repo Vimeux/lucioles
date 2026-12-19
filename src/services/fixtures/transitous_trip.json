@@ -1,0 +1,44 @@
+{
+ "legs": [
+  {
+   "mode": "HIGHSPEED_RAIL",
+   "displayName": "TGV INOUI 6107",
+   "tripShortName": "6107",
+   "agencyName": "SNCF VOYAGEURS",
+   "tripId": "20261221_09:38_fr-horaires-sncf_FR:ServiceJourney::SN6107FERRE_12786500",
+   "from": {
+    "name": "Paris Gare de Lyon Hall 1 - 2",
+    "lat": 48.844944999999996,
+    "lon": 2.373481,
+    "scheduledDeparture": "2026-12-21T08:38:00Z"
+   },
+   "to": {
+    "name": "Marseille Saint-Charles",
+    "lat": 43.302665999999995,
+    "lon": 5.380407,
+    "scheduledArrival": "2026-12-21T11:56:00Z"
+   },
+   "intermediateStops": [
+    {
+     "name": "Avignon TGV",
+     "lat": 43.92194,
+     "lon": 4.786136,
+     "scheduledDeparture": "2026-12-21T11:21:00Z",
+     "scheduledArrival": "2026-12-21T11:18:00Z"
+    },
+    {
+     "name": "Aix-en-Provence TGV",
+     "lat": 43.455237,
+     "lon": 5.317533999999998,
+     "scheduledDeparture": "2026-12-21T11:44:00Z",
+     "scheduledArrival": "2026-12-21T11:41:00Z"
+    }
+   ],
+   "legGeometry": {
+    "points": "swfd|Amt{oCviHiuTxfMqlT~cKkyI~rIahSvxRe}QpgTifK~sMojDp{VcmHrbTu{Grvf@_pIj}`@}hApeMdbEl_LsiCbgLotUrdIur`@wlAoz[xvH{u[vvf@y~t@zwXys]xg~@}{c@zjYupL|bk@qxdAjoRsw|@xaFk}gAzkC{t{AprO{cf@``cAm}uA`tr@}ocAtz}@qu~@fxaB}dtBf|j@gsrAv{i@su{@|jS}wk@riJopoDnbIkqnAvhbAmodCzu~@gqsApi`BwweAr`r@i_l@|_h@uyThla@qr]tiTclt@`}[ume@bgr@ci_Anw_@azt@pgi@inkA|rQukx@tbO}{z@lie@kco@dcgAwn~Al`uAmyaCnug@cixAbcl@sdeC`vi@s`hAvd{@wno@`cd@}rq@zzWcgjApqYmau@pzp@owo@tv|@_igAzthAidn@d{cCuspAxiqC}dsA|lc@_fDvgl@lyEfahA_qJb}l@ewYpmjBsqlBfkoBg}w@~vaAsrWdys@_}c@z|bAkdNbdw@}v_@bwcCsu}@jzhAqdd@t}cAawb@jxx@ikHvps@b`M~lh@kfKnvY{_d@foUy}rAza^cm|@r_q@mqr@rcp@ylI`umAsd@ro{@q{ChejAc`@te}AecIjybA_|J|mhAo|l@rgc@mwm@jc\\_fa@jtq@{rVliz@scYbie@{uWdrzAk}k@dsrAgne@j~fAux[`|kAokRva`@hhMhu^hyQ~qg@{yNrah@epe@|v|@a{uAfq~@i_gAzbj@ck_@lfWsvj@liVie`Anoj@wia@tjcAhQx|sA|mYr_`CwfJbtaB_mBbunAwbRfefAeiGhufAqyLn}kAsmPv{]qkZ|qO_ii@gnAejjB|jQoncAhbk@{yk@v`Xekn@|tWc~`@~om@{fTl`cAptCnjtAdsKla{@rqGzim@ia\\tep@sdK`qj@{gTxak@kdLban@xtNvj[hd_@vsZj{W`|d@nqJbvo@pj`@pwbArd\\jqfAxdj@~~s@bsN|er@woBz}y@vi]x`lAvka@f}{BlxcAzvz@~kb@vymAouLbcgAcfYdc}@{}Vp~eAgeSfmfAsb`@xenAqiLlv_Agw`@|vkAkgCfmsAiQn~}@cvFhfp@r_Avqy@zkHh`kApar@|`u@xj|@`swB|~vAz`dAdpz@|ovAlafAt|z@xheAdxi@bc_@~wx@r`Xt~zAjbk@xkcA~bMtij@|bWfy^xta@n~s@buPrhaAmfGd~oAfoS`x}@{kM|aoAmsk@tqx@mt_Ap~r@cla@fbkApzDfgmBdgp@xnz@zdRl{cAggK~nn@kg^fhXc|w@h{Jun~A~qSivvAjz^a_gBbp]knjAb_u@qx`AnitAkapAlyi@eod@fm_@kxy@rua@_rdAjeo@w`r@zsmAcmxAv~t@_ig@f~bAwf^~rf@}ji@nah@cms@hnb@}v|@ted@ocWdd_@zzB~ml@r|\\pym@jdIdi}@azTjndDwdm@bc^{bm@ty[{eg@rlR_cFpsOhfArvFjbIhtEvfK",
+    "precision": 6,
+    "length": 211
+   }
+  }
+ ]
+}
