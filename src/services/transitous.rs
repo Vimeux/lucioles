@@ -11,6 +11,7 @@ use serde::de::DeserializeOwned;
 use serde::{Deserialize, Serialize};
 use sqlx::PgPool;
 use tokio::sync::{Mutex, MutexGuard};
+use tokio::time::Instant;
 
 use crate::error::{AppError, AppResult};
 use crate::models::train::{Run, RunStop, TrainQuery, TrainSearch};
@@ -24,6 +25,8 @@ const DAY_WINDOW_SECONDS: u32 = 90_000;
 /// Timetables never go back this far: no need to ask.
 const OLDEST_TIMETABLE_DAYS: i64 = 31;
 const MAX_RUNS: usize = 3;
+/// Accepting many trips at once must not flood the service.
+const CALL_INTERVAL: Duration = Duration::from_millis(if cfg!(test) { 0 } else { 1000 });
 const UNAVAILABLE: &str =
     "Transitous ne répond pas. Réessaie plus tard ou remplis le trajet à la main.";
 
@@ -33,6 +36,7 @@ pub struct Transitous {
     base_url: String,
     /// One search at a time: a double tap waits, then finds the answer in the cache.
     turn: Mutex<()>,
+    last_call: Mutex<Option<Instant>>,
 }
 
 // --- What the API answers (only the fields used here) ---
@@ -124,6 +128,7 @@ impl Transitous {
             http,
             base_url: base_url.trim_end_matches('/').to_owned(),
             turn: Mutex::new(()),
+            last_call: Mutex::new(None),
         })
     }
 
@@ -148,6 +153,13 @@ impl Transitous {
         path: &str,
         query: &[(&str, String)],
     ) -> AppResult<Option<T>> {
+        {
+            let mut last_call = self.last_call.lock().await;
+            if let Some(last) = *last_call {
+                tokio::time::sleep_until(last + CALL_INTERVAL).await;
+            }
+            *last_call = Some(Instant::now());
+        }
         tracing::info!(path, "calling Transitous");
         let answer = async {
             self.http
