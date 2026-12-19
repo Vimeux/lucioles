@@ -43,7 +43,7 @@ La v1 couvre la saisie, la carte et les stats de base ; tout le reste vient ensu
 **v2 — la saisie facile et les vrais tracés**
 
 - Ajout par numéro de train : gares et horaires retrouvés automatiquement
-- Import des confirmations SNCF Connect, Ouigo et Trainline depuis la boîte Gmail
+- Import des trajets lus dans les mails de billets (trains et cars, France et étranger), à valider un par un
 - Tracé réel sur les voies à la place des lignes droites, distance réelle en kilomètres
 - Arrêts de car via OpenStreetMap ou un point posé sur la carte
 - Stats avancées : CO₂ évité par rapport à la voiture, records, plus long trajet, gare la plus fréquentée
@@ -74,7 +74,7 @@ Schéma (résumé en texte) : une seule app Rust sur le serveur, joignable via T
 
 - L'iPhone (PWA) et le Mac (navigateur) accèdent à l'app **Lucioles** (Rust, axum : API, front PWA, imports, tracés, stats) via Tailscale.
 - Sur le serveur Ubuntu, dans Docker : Lucioles s'appuie sur **Postgres avec PostGIS**, un dossier de **photos compressées**, et **OpenRailRouting** (tracés calculés puis stockés).
-- Sources externes : la **base des gares Trainline** (import CSV), **Transitous** (numéros de train, horaires) et la **boîte Gmail** (confirmations de réservation).
+- Sources externes : la **base des gares Trainline** (import CSV), **Transitous** (numéros de train, horaires) et les **mails de billets** (lus hors de l'app).
 
 Une seule app Rust sert l’API et le front ; le moteur de tracés ne tourne que le temps de calculer les nouveaux trajets.
 
@@ -113,7 +113,7 @@ Le trajet est l’unité de base : un voyage regroupe un ou plusieurs trajets, e
 | voyages | id, titre, date\_debut, note | Regroupe des trajets : « Week-end à Lyon », un aller-retour, une série de correspondances |
 | trajets | id, voyage\_id, gare\_depart\_id, gare\_arrivee\_id, depart\_le, arrivee\_le, mode (train ou car), type (TGV, TER, Ouigo, nuit…), operateur, numero, prix\_centimes, distance\_km, trace (ligne PostGIS), trace\_source (ligne droite, calculé, Transitous), note | Un tronçon parcouru entre deux gares |
 | photos | id, trajet\_id, chemin\_fichier, legende, prise\_le | Photos compressées, stockées sur le disque du serveur |
-| imports | id, source (mail SNCF, Ouigo, Trainline), identifiant\_mail, statut, trajet\_id | Évite d’importer deux fois la même confirmation et garde la trace des imports ratés |
+| imports | id, source, identifiant\_mail et rang du trajet, trajet proposé, doute à vérifier, statut, trajet\_id | File d’attente : évite d’importer deux fois le même billet, rien n’entre dans le journal sans validation |
 | badges | id, code, debloque\_le | Badges débloqués ; les règles vivent dans le code |
 
 Les prix sont stockés en centimes et les dates en heure locale avec leur fuseau, pour éviter les surprises entre pays. Une table territoires (pays et régions avec leurs contours) permet à PostGIS de croiser chaque tracé avec les frontières.
@@ -129,7 +129,7 @@ Chaque étape livre quelque chose d’utilisable avant de passer à la suivante.
 5. **Photos** : envoi depuis l’iPhone, compression, galerie par trajet.
 6. **Numéro de train** : recherche via Transitous, préremplissage des gares, horaires et tracé.
 7. **Vrais tracés** : calcul sur les voies pour tous les trajets, distances réelles, recalcul des stats.
-8. **Import des mails** : lecture des confirmations SNCF Connect, Ouigo et Trainline dans Gmail (API Gmail ou IMAP), écran de validation avant enregistrement.
+8. **Import des mails** : mails de billets lus hors de l'app (le serveur n'a aucun accès à la boîte), trajets mis en attente, écran de validation avant enregistrement.
 9. **Côté ludique** : badges, pays et régions visités, récap annuel, images à partager.
 
 ## Risques et questions ouvertes
@@ -141,7 +141,7 @@ Le principal risque est le calcul des tracés sur les voies pour toute l’Europ
 | Tracés européens trop gourmands | Les moteurs basés sur GraphHopper demandent beaucoup de mémoire : [environ 80 Go pour le réseau routier européen](https://discuss.graphhopper.com/t/running-out-of-120gb-of-memory-when-loading-planet-latest-osm-pbf/3675). OpenRailRouting ne garde que les voies ferrées, donc beaucoup moins, mais rien ne garantit que l’Europe tienne dans 8 Go | Tester d’abord la France et les pays visités. Calculer les tracés une fois et les stocker, pour pouvoir éteindre le moteur ensuite. Sinon, utiliser les tracés fournis par Transitous pour les trajets récents |
 | Conditions d’usage de Transitous | L’API est [réservée aux projets libres et non commerciaux](https://transitous.org/api/), au mieux de leurs moyens | Publier le code en open source, limiter les appels et mettre les résultats en cache |
 | Numéros de trains anciens introuvables | Les horaires disponibles sont surtout ceux en vigueur | Saisie à la main, la recherche par numéro n’étant qu’un raccourci |
-| Import des mails fragile | Le format des confirmations change sans prévenir | Un analyseur par source, testé sur de vrais mails, et un écran de validation avant enregistrement |
+| Import des mails fragile | Le format des confirmations change sans prévenir | Pas d'analyseur dans l'app : lecture à la demande hors du serveur, et un écran de validation avant enregistrement |
 | Place sur le disque | La partition Ubuntu fait 100 Go et les photos s’accumulent | Compresser les photos, surveiller l’espace avec Beszel, sauvegarder la base chaque nuit avec pg\_dump |
 
 Historique : le premier voyage est un trajet vers Londres, il y a plus de dix ans, réservé par quelqu’un d’autre ; il sera saisi à la main. Toutes les réservations faites ensuite sont dans la boîte Gmail, seule source de l’import.

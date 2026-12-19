@@ -53,6 +53,16 @@ chmod 644 data/stations.csv          # lisible par l'utilisateur du conteneur (6
 docker compose run --rm -T import-stations </dev/null
 ```
 
+## Mettre des trajets en attente de validation
+
+La liste (privée, jamais dans le dépôt) passe par l'entrée standard, sans être écrite sur le serveur :
+
+```bash
+ssh <serveur> 'cd ~/docker/lucioles && docker compose exec -T app /usr/local/bin/lucioles import-proposals -' < trajets.json
+```
+
+Relancer la commande est sans danger : les trajets déjà validés ou ignorés ne reviennent pas.
+
 ## Restaurer une sauvegarde
 
 ```bash

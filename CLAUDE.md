@@ -70,7 +70,8 @@ Toutes les stats se calculent à partir des trajets.
   price_cents, distance_km, track `geography(LineString, 4326)`, track_source (`straight` | `transitous` | `direct` | `connection` |
   `road` | `routed`), distance_manual_km, track_searched_at, note
 - `photos` : id, trip_id, file_path, caption, taken_at, width, height, size_bytes, upload_id (unique, évite les doublons si l'envoi est repris)
-- `imports` : id, source (`sncf` | `ouigo` | `trainline`), message_id (unique), status, trip_id
+- `imports` : id, source (texte libre), message_id + position (unique : plusieurs trajets par mail), status (`pending` | `imported` | `ignored`),
+  proposal (jsonb, champs de `TripInput`), journey_title, warning, trip_id
 - `transitous_cache` : key, payload (jsonb), fetched_at — départs d'une gare (gardés un jour), circulations et
   tracés par liaison et famille (gardés ; recherche sans résultat : 7 jours)
 - `badges` : id, code (unique), unlocked_at — les règles des badges vivent dans le code
@@ -108,8 +109,9 @@ Règles :
 - **OpenRailRouting** : en réserve, non utilisé (Transitous suffit à l'étape 7). Calcul des tracés sur les voies. Lancé à la demande, les tracés
   sont stockés en base pour pouvoir arrêter le moteur. Le serveur n'a que 8 Go de RAM :
   commencer par la France et les pays visités, ne pas tenter toute l'Europe d'un coup.
-- **Gmail** : source unique des confirmations de réservation (étape 8), via l'API Gmail ou IMAP.
-  Identifiants dans les variables d'environnement, jamais dans le dépôt.
+- **Mails de billets** (étape 8) : lus hors de l'app, par Claude avec son connecteur Gmail en lecture seule, à la demande.
+  Le serveur n'a aucun accès à la boîte. La liste des trajets (format : `models/import.rs`) passe par l'entrée standard de
+  `import-proposals` et n'entre jamais dans le dépôt. Les prochains billets : saisie par numéro de train, ou nouvel import.
 
 ## Design
 
@@ -134,6 +136,7 @@ cargo fmt
 sqlx migrate add <nom>          # nouvelle migration
 cargo run -- import-stations data/stations.csv
 cd web && npm run dev           # front en dev, proxy vers l'API
+cargo run -- import-proposals trajets.json   # met des trajets en attente de validation (« - » : entrée standard)
 cargo run -- healthcheck        # vérifie /api/health (utilisé par Docker)
 docker compose up -d --build    # déploiement sur le serveur (voir docs/deploiement.md)
 ```
@@ -168,8 +171,10 @@ TRANSITOUS_USER_AGENT=Lucioles/0.1 (+contact)
 7. ✅ **Vrais tracés** (terminé le 2026-12-19) : `POST /api/trips/{id}/track` (`services/tracks.rs`), tracés Transitous
    cherchés après chaque enregistrement, bouton « Chercher les vrais tracés » dans le journal, distances réelles partout,
    estimation sinon, distance modifiable à la main.
-8. **Import des mails** ← prochaine étape : confirmations SNCF Connect, Ouigo, Trainline depuis Gmail, écran de validation avant enregistrement.
-9. **Côté ludique** : badges, pays et régions visités (PostGIS), récap annuel, images à partager.
+8. ✅ **Import des mails** (terminé le 2026-12-19) : `import-proposals` (`services/imports.rs`) met les trajets lus dans les mails
+   en attente, écran « À valider » (valider, corriger, ignorer, doublons et doutes signalés), `GET /api/imports`.
+   Rien n'entre dans le journal sans validation ; un trajet validé ou ignoré n'est jamais reproposé.
+9. **Côté ludique** ← prochaine étape : badges, pays et régions visités (PostGIS), récap annuel, images à partager.
 
 ## Façon de travailler
 
