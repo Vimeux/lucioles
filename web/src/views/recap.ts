@@ -4,6 +4,8 @@ import { api, type Highlight, type Recap } from "../api";
 import { h } from "../dom";
 import { flag, formatDate, formatDistance, formatDuration, formatLongDuration, formatMonth, formatNumber, formatPrice } from "../format";
 import { FAMILY_COLORS, FAMILY_LABELS } from "../map/style";
+import { recapContent } from "../night/shareContents";
+import { openShareDialog } from "../night/shareDialog";
 import { loadNight, NightMap, type NightData } from "../night/nightMap";
 
 const EARTH_KM = 40_075;
@@ -272,12 +274,14 @@ function slides(recap: Recap, night: NightData): Slide[] {
     );
   }
 
+  const share = h("button", { type: "button", class: "primary" }, "Partager mon année");
+  share.addEventListener("click", () => void openShareDialog(() => Promise.resolve(recapContent(recap, night))));
   add(
     slide(
       "ending",
       kicker(recap.ongoing ? "L'année n'est pas finie." : "À l'année suivante."),
       big("Bonne nuit, et bon voyage."),
-      h("div", { class: "actions" }, h("a", { class: "button", href: "#/stats" }, "Revenir aux stats")),
+      h("div", { class: "actions" }, night.trips.length > 0 && share, h("a", { class: "button", href: "#/stats" }, "Revenir aux stats")),
     ),
   );
   return all;

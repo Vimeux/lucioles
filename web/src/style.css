@@ -970,6 +970,46 @@ details.more summary {
   }
 }
 
+/* --- Images to share --- */
+.share-dialog {
+  width: min(100vw - 1.5rem, 26rem);
+  max-height: calc(100dvh - 2rem);
+  padding: 1rem;
+  border: 1px solid var(--line);
+  border-radius: calc(var(--radius) + 4px);
+  background: var(--night);
+  color: var(--text);
+}
+
+.share-dialog[open] {
+  display: grid;
+  gap: 0.9rem;
+}
+
+.share-dialog::backdrop {
+  background: rgba(3, 6, 15, 0.75);
+}
+
+.share-preview {
+  display: grid;
+  place-items: center;
+  height: min(62dvh, 36rem);
+}
+
+.share-preview img {
+  max-width: 100%;
+  max-height: 100%;
+  min-height: 0;
+  border-radius: 10px;
+  box-shadow: 0 0 0 1px var(--line);
+}
+
+.share-actions {
+  display: grid;
+  grid-template-columns: 1fr 1.6fr;
+  gap: 0.6rem;
+}
+
 /* --- Countries and regions --- */
 .territory-list {
   --family: #8fd694;
@@ -1274,6 +1314,12 @@ body.on-map #app {
   background: rgba(24, 34, 63, 0.85);
   color: var(--firefly);
   white-space: nowrap;
+}
+
+@media (max-width: 430px) {
+  .replay .word {
+    display: none;
+  }
 }
 
 .legend {

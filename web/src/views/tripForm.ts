@@ -418,7 +418,16 @@ export async function tripFormView(
       { type: "button", onclick: () => go(`#/nouveau?suite=${trip.id}`) },
       "Ajouter le trajet suivant",
     );
-    children.push(h("div", { class: "secondary-actions" }, next, remove));
+    const share = h("button", { type: "button" }, "Créer une image à partager");
+    share.addEventListener("click", async () => {
+      // Loaded on demand; the saved trip, not what is being typed.
+      const [{ openShareDialog }, { tripContent }] = await Promise.all([
+        import("../night/shareDialog"),
+        import("../night/shareContents"),
+      ]);
+      await openShareDialog(async () => tripContent(await api.trip(trip.id)));
+    });
+    children.push(h("div", { class: "secondary-actions" }, next, share, remove));
   }
 
   root.replaceChildren(...children);

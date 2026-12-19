@@ -17,6 +17,8 @@ import workerUrl from "maplibre-gl/dist/maplibre-gl-worker.mjs?url";
 
 import { h, toast } from "../dom";
 import { flag, formatDate } from "../format";
+import { mapContent } from "../night/shareContents";
+import { openShareDialog } from "../night/shareDialog";
 import { baseStyle, FAMILY_COLORS, FAMILY_LABELS, TERRITORY_COLOR } from "./style";
 
 setWorkerUrl(workerUrl);
@@ -514,12 +516,16 @@ export async function mapView(root: HTMLElement): Promise<void> {
   const replay = h(
     "button",
     { type: "button", class: "replay", "aria-label": "Rallumer les trajets" },
-    "✦ Rallumer",
+    "✦",
+    h("span", { class: "word" }, " Rallumer"),
   );
   replay.addEventListener("click", () => {
     fit(visibleTrips(), true);
     lightUp();
   });
+
+  const share = h("button", { type: "button", class: "replay", "aria-label": "Créer une image à partager" }, "↗");
+  share.addEventListener("click", () => void openShareDialog(() => mapContent(filters.year)));
 
   const count = data.trips.features.length;
   const overlay = h(
@@ -529,7 +535,7 @@ export async function mapView(root: HTMLElement): Promise<void> {
       "div",
       { class: "map-top" },
       h("h1", { class: "brand" }, "Lucioles"),
-      count > 0 && h("div", { class: "map-tools" }, yearSelect, replay),
+      count > 0 && h("div", { class: "map-tools" }, yearSelect, replay, share),
     ),
     count > 0 && legend,
   );
