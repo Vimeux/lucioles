@@ -4,12 +4,14 @@ import { api, type Mode, type Trip } from "../api";
 import { h } from "../dom";
 import { formatDistance, formatMonth, formatNumber, formatPrice } from "../format";
 import { missingTracks } from "../tracks";
+import { importsBanner } from "./imports";
 import { tripCard } from "./tripCard";
 
 const filters: { year: string; mode: Mode | "" } = { year: "", mode: "" };
 
 export async function journalView(root: HTMLElement): Promise<void> {
-  let trips = await api.trips();
+  const [allTrips, waiting] = await Promise.all([api.trips(), api.imports()]);
+  let trips = allTrips;
   const years = [...new Set(trips.map((t) => t.departure_date.slice(0, 4)))];
   if (filters.year && !years.includes(filters.year)) filters.year = "";
 
@@ -112,6 +114,7 @@ export async function journalView(root: HTMLElement): Promise<void> {
   render();
   root.replaceChildren(
     h("header", { class: "page-header" }, h("h1", { class: "brand" }, "Lucioles")),
+    importsBanner(waiting.length) ?? "",
     totals,
     h("div", { class: "filters" }, yearSelect, modes),
     missingTracks(trips, (current) => {

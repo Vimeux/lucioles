@@ -645,6 +645,44 @@ details.more summary {
   margin: 1rem 0;
 }
 
+/* --- Trips to validate --- */
+.imports-banner {
+  width: 100%;
+  margin-bottom: 1rem;
+  border-color: var(--amber);
+  color: var(--amber);
+}
+
+.import-bulk:not(:empty) {
+  display: grid;
+  gap: 0.6rem;
+  margin: 1rem 0;
+}
+
+.import-card p {
+  margin: 0.2rem 0 0;
+  font-size: 0.85rem;
+}
+
+.import-warning {
+  color: var(--amber);
+}
+
+.import-note {
+  color: var(--muted);
+}
+
+.import-actions {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.5rem;
+  margin-top: 0.5rem;
+}
+
+.import-actions > * {
+  padding-inline: 0.5rem;
+}
+
 .credit {
   margin-top: 2.5rem;
   font-size: 0.75rem;

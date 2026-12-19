@@ -24,19 +24,21 @@ function minutesBetween(from: string, to: string): number {
 
 export async function tripFormView(
   root: HTMLElement,
-  options: { tripId?: number; nextOf?: number },
+  options: { tripId?: number; nextOf?: number; importId?: number },
 ): Promise<void> {
   const editing = options.tripId !== undefined;
-  const [trip, previous, journeys] = await Promise.all([
+  const [trip, previous, journeys, imported] = await Promise.all([
     editing ? api.trip(options.tripId as number) : Promise.resolve(null),
     options.nextOf ? api.trip(options.nextOf).catch(() => null) : Promise.resolve(null),
     api.journeys(),
+    options.importId ? api.import(options.importId) : Promise.resolve(null),
   ]);
+  const proposal = imported?.proposal ?? null;
 
-  let mode: Mode = trip?.mode ?? previous?.mode ?? "train";
-  let trainType: string | null = trip?.train_type ?? previous?.train_type ?? null;
+  let mode: Mode = trip?.mode ?? proposal?.mode ?? previous?.mode ?? "train";
+  let trainType: string | null = trip?.train_type ?? proposal?.train_type ?? previous?.train_type ?? null;
   // Once the user picks the mode, stations no longer change it.
-  let modeChosen = editing;
+  let modeChosen = editing || proposal !== null;
 
   /** The saved trip: its distance is right as long as the stations do not change. */
   let known = trip;
@@ -236,20 +238,31 @@ export async function tripFormView(
   }
 
   // --- Prefill ---
-  if (trip) {
-    const [a, b] = await Promise.all([api.station(trip.from_station_id), api.station(trip.to_station_id)]);
+  const prefill = trip ?? proposal;
+  if (prefill) {
+    const [a, b] = await Promise.all([
+      api.station(prefill.from_station_id),
+      api.station(prefill.to_station_id),
+    ]);
     from.set(a);
     to.set(b);
-    date.value = trip.departure_date;
-    unknownTimes.checked = trip.departure_time === null;
-    departure.value = trip.departure_time ?? "";
-    arrival.value = trip.arrival_time ?? "";
-    number.value = trip.number ?? "";
-    price.value = priceInput(trip.price_cents);
-    operator.value = trip.operator ?? "";
-    note.value = trip.note ?? "";
-    distance.value = trip.distance_manual_km?.toLocaleString("fr-FR", { useGrouping: false }) ?? "";
-    journeySelect.value = trip.journey_id ? String(trip.journey_id) : "";
+    date.value = prefill.departure_date;
+    unknownTimes.checked = prefill.departure_time === null;
+    departure.value = prefill.departure_time?.slice(0, 5) ?? "";
+    arrival.value = prefill.arrival_time?.slice(0, 5) ?? "";
+    number.value = prefill.number ?? "";
+    price.value = priceInput(prefill.price_cents);
+    operator.value = prefill.operator ?? "";
+    note.value = prefill.note ?? "";
+    distance.value = prefill.distance_manual_km?.toLocaleString("fr-FR", { useGrouping: false }) ?? "";
+    const journeyId = trip ? trip.journey_id : imported?.journey_id;
+    if (journeyId) {
+      journeySelect.value = String(journeyId);
+    } else if (imported?.journey_title) {
+      journeySelect.value = NEW_JOURNEY;
+      journeyTitle.value = imported.journey_title;
+      journeyTitle.hidden = false;
+    }
   } else if (previous) {
     // "Next trip": leave from where the previous one arrived, same day and journey.
     from.set(await api.station(previous.to_station_id));
@@ -349,10 +362,15 @@ export async function tripFormView(
       };
       const saved: Trip = editing
         ? await api.updateTrip(options.tripId as number, input)
-        : await api.createTrip(input);
+        : imported
+          ? await api.acceptImport(imported.id, input)
+          : await api.createTrip(input);
       if (editing) {
         toast("Trajet enregistré.");
         history.back();
+      } else if (imported) {
+        toast(`${saved.from_name} → ${saved.to_name} ajouté.`);
+        go("#/a-valider");
       } else {
         toast(`${saved.from_name} → ${saved.to_name} ajouté.`, {
           label: "Trajet suivant",
@@ -369,9 +387,10 @@ export async function tripFormView(
   const header = h(
     "header",
     { class: "page-header" },
-    h("h1", {}, editing ? "Modifier le trajet" : previous ? "Trajet suivant" : "Nouveau trajet"),
+    h("h1", {}, editing ? "Modifier le trajet" : imported ? "Corriger le trajet" : previous ? "Trajet suivant" : "Nouveau trajet"),
   );
   const children: Node[] = [header, form];
+  if (imported?.warning) children.splice(1, 0, h("p", { class: "import-warning" }, imported.warning));
 
   if (editing && trip) {
     const gallery = await tripPhotos(trip.id);
@@ -405,7 +424,7 @@ export async function tripFormView(
   root.replaceChildren(...children);
   // The view is attached to the page right after this function returns.
   window.setTimeout(() => {
-    if (!trip && !previous) from.focus();
+    if (!prefill && !previous) from.focus();
     else if (previous) to.focus();
   }, 0);
 }

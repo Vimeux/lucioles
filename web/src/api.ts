@@ -114,6 +114,23 @@ export interface Journey {
   first_date: string | null;
 }
 
+/** A trip read from a ticket mail, waiting to be accepted. */
+export interface Import {
+  id: number;
+  source: string;
+  status: string;
+  proposal: TripInput & { arrival_date: string | null };
+  from_name: string;
+  from_country: string | null;
+  to_name: string;
+  to_country: string | null;
+  journey_title: string | null;
+  /** Journey that already has this title. */
+  journey_id: number | null;
+  warning: string | null;
+  duplicate_trip_id: number | null;
+}
+
 export interface JourneyInput {
   title: string;
   started_on: string | null;
@@ -234,6 +251,12 @@ export const api = {
   updatePhoto: (id: number, input: { caption: string | null }) =>
     request<Photo>("PUT", `/photos/${id}`, input),
   deletePhoto: (id: number) => request<void>("DELETE", `/photos/${id}`),
+  imports: () => request<Import[]>("GET", "/imports"),
+  import: (id: number) => request<Import>("GET", `/imports/${id}`),
+  /** Without `input`, the trip is saved as proposed. */
+  acceptImport: (id: number, input?: TripInput) => request<Trip>("POST", `/imports/${id}/accept`, input),
+  ignoreImport: (id: number) => request<void>("POST", `/imports/${id}/ignore`),
+  restoreImport: (id: number) => request<void>("POST", `/imports/${id}/restore`),
   journeys: () => request<Journey[]>("GET", "/journeys"),
   journey: (id: number) => request<Journey>("GET", `/journeys/${id}`),
   createJourney: (input: JourneyInput) => request<Journey>("POST", "/journeys", input),
