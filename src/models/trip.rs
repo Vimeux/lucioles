@@ -4,7 +4,7 @@ use chrono::{NaiveDate, NaiveTime};
 use serde::{Deserialize, Serialize};
 
 /// A trip as sent by the form. Times are local times of the station concerned.
-#[derive(Debug, Clone, Deserialize)]
+#[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct TripInput {
     pub journey_id: Option<i64>,
     pub from_station_id: i64,

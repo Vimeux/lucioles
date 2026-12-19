@@ -37,7 +37,7 @@ pub async fn update(
 }
 
 /// Saving never waits for Transitous: the real track arrives a few seconds later.
-fn search_track_later(state: &AppState, trip: &Trip) {
+pub(super) fn search_track_later(state: &AppState, trip: &Trip) {
     if trip.track_source != "straight" || trip.track_searched {
         return;
     }

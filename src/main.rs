@@ -28,9 +28,11 @@ async fn main() -> Result<()> {
     match args.as_slice() {
         [] | ["serve"] => serve(config).await,
         ["import-stations", path] => import_stations(config, path).await,
+        ["import-proposals", path] => import_proposals(config, path).await,
         ["healthcheck"] => healthcheck(config).await,
         _ => bail!(
-            "usage: lucioles [serve] | lucioles import-stations <stations.csv> | lucioles healthcheck"
+            "usage: lucioles [serve] | lucioles import-stations <stations.csv> \
+             | lucioles import-proposals <trips.json | -> | lucioles healthcheck"
         ),
     }
 }
@@ -66,6 +68,27 @@ async fn import_stations(config: Config, path: &str) -> Result<()> {
         skipped_airport = summary.skipped_airport,
         skipped_no_position = summary.skipped_no_position,
         "stations imported"
+    );
+    Ok(())
+}
+
+/// Queues trips read from ticket mails; "-" reads the standard input, so that the list never has
+/// to be written on the server.
+async fn import_proposals(config: Config, path: &str) -> Result<()> {
+    let text = if path == "-" {
+        std::io::read_to_string(std::io::stdin()).context("cannot read the standard input")?
+    } else {
+        std::fs::read_to_string(path).with_context(|| format!("cannot open {path}"))?
+    };
+    let file = serde_json::from_str(&text).context("invalid proposals")?;
+    let pool = db::connect(&config.database_url).await?;
+    let summary = services::imports::queue(&pool, &file).await?;
+    tracing::info!(
+        queued = summary.queued,
+        already_handled = summary.already_handled,
+        upcoming = summary.upcoming,
+        new_stations = summary.new_stations,
+        "proposals queued"
     );
     Ok(())
 }

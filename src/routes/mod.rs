@@ -1,5 +1,6 @@
 //! HTTP router: JSON API under `/api`, the front (web/dist) for everything else.
 
+mod imports;
 mod map;
 mod photos;
 mod stations;
@@ -68,6 +69,11 @@ pub fn router(
                 // Image, thumbnail and form overhead.
                 .layer(DefaultBodyLimit::max(MAX_IMAGE_BYTES + 1024 * 1024)),
         )
+        .route("/imports", get(imports::list))
+        .route("/imports/{id}", get(imports::get))
+        .route("/imports/{id}/accept", post(imports::accept))
+        .route("/imports/{id}/ignore", post(imports::ignore))
+        .route("/imports/{id}/restore", post(imports::restore))
         .route("/trips/{id}/track", post(trips::find_track))
         .route("/journeys/{id}/photos", get(photos::of_journey))
         .route("/photos/{id}", put(photos::update).delete(photos::delete))
