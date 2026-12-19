@@ -1,5 +1,6 @@
 //! HTTP router: JSON API under `/api`, the front (web/dist) for everything else.
 
+mod badges;
 mod imports;
 mod map;
 mod photos;
@@ -45,6 +46,8 @@ pub fn router(
         .route("/status", get(status::status))
         .route("/map", get(map::data))
         .route("/stats", get(stats::stats))
+        .route("/badges", get(badges::list))
+        .route("/badges/seen", post(badges::seen))
         .route("/territories", get(territories::list))
         .route("/territories/map", get(territories::map))
         .route("/stations", get(stations::search).post(stations::create))

@@ -1,3 +1,4 @@
+pub mod badges;
 pub mod imports;
 pub mod map;
 pub mod photos;

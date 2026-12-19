@@ -12,6 +12,7 @@ import {
   formatPrice,
   formatPricePerKm,
 } from "../format";
+import { badgesLink } from "./badges";
 import { territoriesSection } from "./territories";
 import { FAMILY_COLORS, FAMILY_LABELS } from "../map/style";
 
@@ -58,7 +59,7 @@ export async function statsView(root: HTMLElement): Promise<void> {
   });
   header.append(select);
 
-  root.replaceChildren(header, figures(stats), families(stats), periods(stats, reload), territoriesSection(territories, stats.estimated_distances > 0));
+  root.replaceChildren(header, badgesLink(), figures(stats), families(stats), periods(stats, reload), territoriesSection(territories, stats.estimated_distances > 0));
 }
 
 function plural(n: number, one: string, many: string): string {

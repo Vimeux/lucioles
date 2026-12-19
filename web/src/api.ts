@@ -185,6 +185,19 @@ export interface Territories {
   french_regions: number;
 }
 
+export interface Badge {
+  code: string;
+  title: string;
+  description: string;
+  progress: number;
+  target: number;
+  unlocked_on: string | null;
+  /** The trip that lit it. */
+  trip_id: number | null;
+  /** Lit, and not looked at yet. */
+  fresh: boolean;
+}
+
 export interface Status {
   version: string;
   postgis: string;
@@ -236,6 +249,8 @@ export const api = {
     if (filter.mode) params.set("mode", filter.mode);
     return request<Stats>("GET", `/stats?${params}`);
   },
+  badges: () => request<Badge[]>("GET", "/badges"),
+  badgesSeen: () => request<void>("POST", "/badges/seen"),
   territories: (year?: number) =>
     request<Territories>("GET", `/territories${year === undefined ? "" : `?year=${year}`}`),
   searchStations: (q: string) =>

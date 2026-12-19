@@ -4,6 +4,7 @@ import { api, type Mode, type Trip } from "../api";
 import { h } from "../dom";
 import { formatDistance, formatMonth, formatNumber, formatPrice } from "../format";
 import { missingTracks } from "../tracks";
+import { freshBadges } from "./badges";
 import { importsBanner } from "./imports";
 import { tripCard } from "./tripCard";
 
@@ -115,6 +116,7 @@ export async function journalView(root: HTMLElement): Promise<void> {
   root.replaceChildren(
     h("header", { class: "page-header" }, h("h1", { class: "brand" }, "Lucioles")),
     importsBanner(waiting.length) ?? "",
+    freshBadges(),
     totals,
     h("div", { class: "filters" }, yearSelect, modes),
     missingTracks(trips, (current) => {

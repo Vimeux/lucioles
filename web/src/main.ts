@@ -2,6 +2,7 @@ import { ApiError } from "./api";
 import { errorBox, h } from "./dom";
 import { startFireflies } from "./fireflies";
 import { currentRoute, type Route } from "./router";
+import { badgesView } from "./views/badges";
 import { importsView } from "./views/imports";
 import { journalView } from "./views/journal";
 import { journeysView, journeyView } from "./views/journeys";
@@ -26,6 +27,7 @@ async function render(): Promise<void> {
     const active =
       link.dataset.route === route.name ||
       (link.dataset.route === "journeys" && route.name === "journey") ||
+      (link.dataset.route === "stats" && route.name === "badges") ||
       (link.dataset.route === "journal" && (route.name === "trip" || route.name === "imports"));
     link.toggleAttribute("aria-current", active);
   }
@@ -62,6 +64,9 @@ async function render(): Promise<void> {
         break;
       case "journey":
         await journeyView(view, route.id as number);
+        break;
+      case "badges":
+        await badgesView(view);
         break;
       case "stats":
         await statsView(view);

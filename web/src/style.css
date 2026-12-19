@@ -96,7 +96,8 @@ h2 {
 /* --- Totals --- */
 .totals {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(3, auto);
+  justify-content: space-between;
   gap: 0.75rem;
   min-height: 3.2rem; /* filled after the list: no jump */
   margin-bottom: 1rem;
@@ -109,7 +110,7 @@ h2 {
 }
 
 .stat .value {
-  font-size: clamp(1.25rem, 5.5vw, 1.75rem);
+  font-size: clamp(1rem, 4.6vw, 1.4rem);
   font-weight: 700;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
@@ -643,6 +644,134 @@ details.more summary {
   display: grid;
   gap: 0.75rem;
   margin: 1rem 0;
+}
+
+/* --- Badges: fireflies, out until they are earned --- */
+.badge-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 0.75rem;
+  margin: 0 0 1.5rem;
+  padding: 0;
+  list-style: none;
+}
+
+.badge {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.3rem;
+  height: 100%;
+  padding: 1.1rem 0.75rem 0.9rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--text);
+  text-align: center;
+  text-decoration: none;
+}
+
+.badge .light {
+  width: 18px;
+  height: 18px;
+  margin: 0.9rem;
+  border-radius: 50%;
+  background: #2a3555;
+  box-shadow: inset 0 0 0 1px rgba(141, 151, 179, 0.35);
+}
+
+.badge .title {
+  font-weight: 650;
+  color: var(--muted);
+}
+
+.badge .detail {
+  text-wrap: balance;
+}
+
+.badge .when {
+  margin-top: auto;
+  font-size: 0.8rem;
+  color: var(--amber);
+}
+
+.badge progress {
+  width: 100%;
+  height: 5px;
+  margin-top: auto;
+  border: 0;
+  border-radius: 999px;
+  overflow: hidden;
+  background: rgba(141, 151, 179, 0.18);
+  appearance: none;
+}
+
+.badge progress::-webkit-progress-bar {
+  background: transparent;
+}
+
+.badge progress::-webkit-progress-value {
+  border-radius: 999px;
+  background: var(--amber);
+}
+
+.badge progress::-moz-progress-bar {
+  background: var(--amber);
+}
+
+.badge.lit {
+  border-color: rgba(246, 211, 101, 0.35);
+}
+
+.badge.lit .title {
+  color: var(--firefly);
+}
+
+.badge.lit .light {
+  background: radial-gradient(circle, #fffbe6 0%, var(--firefly) 55%, var(--amber) 100%);
+  box-shadow: 0 0 12px 3px var(--glow), 0 0 34px 12px rgba(246, 211, 101, 0.22);
+}
+
+.badge.fresh .light {
+  animation: light-up 1.6s ease-out backwards;
+  animation-delay: calc(var(--rank, 0) * 180ms + 300ms);
+}
+
+@keyframes light-up {
+  from {
+    background: #2a3555;
+    box-shadow: none;
+  }
+  45% {
+    box-shadow: 0 0 26px 12px var(--glow), 0 0 70px 34px rgba(246, 211, 101, 0.4);
+    transform: scale(1.35);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .badge.fresh .light {
+    animation: none;
+  }
+}
+
+.card-link {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  min-height: var(--tap);
+  margin-bottom: 0.75rem;
+  padding: 0.7rem 1rem;
+  border: 1px solid rgba(246, 211, 101, 0.35);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--firefly);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.card-link .detail {
+  font-weight: 400;
 }
 
 /* --- Countries and regions --- */
