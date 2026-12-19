@@ -223,12 +223,15 @@ pub async fn map(pool: &PgPool) -> AppResult<Value> {
 }
 
 /// Every country, very simplified: background of the maps drawn by the app itself.
+/// Outer rings only: holes are slivers between merged regions, or enclaves drawn on their own.
 pub async fn outlines(pool: &PgPool) -> AppResult<Value> {
     let features: Vec<Value> = sqlx::query_scalar(
         "SELECT json_build_object('type', 'Feature', 'geometry',
-                    ST_AsGeoJSON(ST_SimplifyPreserveTopology(geom::geometry, 0.04), 2)::json,
+                    ST_AsGeoJSON(ST_SimplifyPreserveTopology(
+                        ST_Collect(ST_MakePolygon(ST_ExteriorRing(part.geom))), 0.04), 2)::json,
                     'properties', json_build_object('code', code))
-         FROM territories WHERE kind = 'country' ORDER BY code",
+         FROM territories, LATERAL ST_Dump(territories.geom::geometry) AS part
+         WHERE kind = 'country' GROUP BY territories.id, code ORDER BY code",
     )
     .fetch_all(pool)
     .await?;
@@ -238,6 +241,26 @@ pub async fn outlines(pool: &PgPool) -> AppResult<Value> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[sqlx::test]
+    async fn outlines_have_no_holes(pool: PgPool) {
+        load(&pool).await.expect("load");
+        let outlines = outlines(&pool).await.expect("outlines");
+        let features = outlines["features"].as_array().expect("features");
+        assert!(features.len() > 40);
+        for feature in features {
+            let coordinates = feature["geometry"]["coordinates"].as_array();
+            let coordinates = coordinates.expect("coordinates");
+            // Rings of a lone polygon, or of each polygon.
+            if feature["geometry"]["type"] == "Polygon" {
+                assert_eq!(coordinates.len(), 1);
+            } else {
+                for polygon in coordinates {
+                    assert_eq!(polygon.as_array().map(Vec::len), Some(1));
+                }
+            }
+        }
+    }
 
     async fn station(pool: &PgPool, name: &str, country: &str, lon: f64, lat: f64) -> i64 {
         sqlx::query_scalar(
