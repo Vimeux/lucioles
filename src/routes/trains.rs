@@ -5,7 +5,7 @@ use axum::Json;
 
 use crate::error::{AppError, AppResult};
 use crate::models::train::{TrainQuery, TrainSearch};
-use crate::routes::AppState;
+use crate::routes::{current_date, AppState};
 
 pub async fn search(
     State(state): State<AppState>,
@@ -14,8 +14,6 @@ pub async fn search(
     let client = state.transitous.as_ref().ok_or_else(|| {
         AppError::Unavailable("La recherche par numéro n'est pas configurée.".into())
     })?;
-    let today = sqlx::query_scalar("SELECT (now() AT TIME ZONE 'Europe/Paris')::date")
-        .fetch_one(&state.pool)
-        .await?;
+    let today = current_date(&state.pool).await?;
     Ok(Json(client.search(&state.pool, &query, today).await?))
 }

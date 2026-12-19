@@ -12,6 +12,7 @@ use sqlx::{AssertSqlSafe, PgPool};
 use crate::error::{AppError, AppResult};
 use crate::models::trip::{Journey, JourneyInput, Trip, TripInput};
 use crate::services::photos::remove_files;
+use crate::services::tracks::update_distance;
 use crate::services::transitous::run_key;
 
 const DEFAULT_TIME_ZONE: &str = "Europe/Paris";
@@ -37,6 +38,7 @@ pub struct ValidTrip {
     pub number: Option<String>,
     pub price_cents: Option<i32>,
     pub note: Option<String>,
+    pub distance_manual_km: Option<f64>,
 }
 
 fn clean(value: Option<&str>, max: usize, label: &str) -> Result<Option<String>, String> {
@@ -58,6 +60,12 @@ pub fn validate_trip(input: &TripInput) -> Result<ValidTrip, String> {
     }
     if input.price_cents.is_some_and(|p| p < 0) {
         return Err("Le prix ne peut pas être négatif.".into());
+    }
+    if input
+        .distance_manual_km
+        .is_some_and(|km| !(0.1..=20_000.0).contains(&km))
+    {
+        return Err("La distance doit être comprise entre 0,1 et 20 000 km.".into());
     }
     let (departure_local, departure_time_known) = match input.departure_time {
         Some(time) => (input.departure_date.and_time(time), true),
@@ -99,6 +107,7 @@ pub fn validate_trip(input: &TripInput) -> Result<ValidTrip, String> {
         number: clean(input.number.as_deref(), 20, "Numéro")?,
         price_cents: input.price_cents,
         note: clean(input.note.as_deref(), MAX_NOTE, "Note")?,
+        distance_manual_km: input.distance_manual_km,
     })
 }
 
@@ -175,7 +184,9 @@ const TRIP_SELECT: &str = "
                AS arrival_time,
            (extract(epoch FROM tr.arrived_at - tr.departed_at) / 60)::bigint AS duration_minutes,
            tr.mode, tr.train_type, tr.operator, tr.number, tr.price_cents, tr.distance_km,
-           tr.track_source, tr.note,
+           tr.distance_manual_km IS NULL AND tr.track_source = 'straight' AS distance_estimated,
+           tr.distance_manual_km, tr.track_source,
+           tr.track_searched_at IS NOT NULL AS track_searched, tr.note,
            (SELECT count(*) FROM photos p WHERE p.trip_id = tr.id) AS photo_count,
            (SELECT p.file_path FROM photos p WHERE p.trip_id = tr.id
             ORDER BY p.taken_at NULLS LAST, p.id LIMIT 1) AS cover_photo
@@ -200,8 +211,8 @@ pub async fn get_trip(pool: &PgPool, id: i64) -> AppResult<Trip> {
 }
 
 /// Creates (id = None) or updates a trip. The track is the one of the run found by number, if any,
-/// otherwise a straight line. A real track is kept as long as stations, mode and number are.
-/// The distance stays the straight one until step 7 (comparable from one trip to another).
+/// otherwise a straight line until `tracks::find_track` finds better. A known track is kept as long
+/// as it still fits: same stations and mode, and same number (exact run) or type (similar train).
 pub async fn save_trip(pool: &PgPool, id: Option<i64>, input: &TripInput) -> AppResult<Trip> {
     let trip = validate_trip(input).map_err(AppError::BadRequest)?;
     let (departed_at, arrived_at) = resolve_instants(pool, &trip).await?;
@@ -209,10 +220,11 @@ pub async fn save_trip(pool: &PgPool, id: Option<i64>, input: &TripInput) -> App
         None => {
             "INSERT INTO trips (journey_id, from_station_id, to_station_id, departed_at, arrived_at,
                                 departure_time_known, mode, train_type, operator, number,
-                                price_cents, note, track, track_source, distance_km)
+                                price_cents, note, track, track_source,
+                                distance_manual_km)
              SELECT $1, f.id, t.id, $4, $5, $6, $7, $8, $9, $10, $11, $12,
                     ST_MakeLine(f.position::geometry, t.position::geometry)::geography, 'straight',
-                    ST_Distance(f.position, t.position) / 1000
+                    $13
              FROM stations f, stations t
              WHERE f.id = $2 AND t.id = $3
              RETURNING id"
@@ -222,18 +234,20 @@ pub async fn save_trip(pool: &PgPool, id: Option<i64>, input: &TripInput) -> App
                  journey_id = $1, from_station_id = f.id, to_station_id = t.id,
                  departed_at = $4, arrived_at = $5, departure_time_known = $6, mode = $7,
                  train_type = $8, operator = $9, number = $10, price_cents = $11, note = $12,
-                 track = CASE WHEN tr.track_source <> 'straight' AND tr.from_station_id = f.id
-                                   AND tr.to_station_id = t.id AND tr.mode = $7
-                                   AND tr.number IS NOT DISTINCT FROM $10 THEN tr.track
+                 track = CASE WHEN kept.ok THEN tr.track
                          ELSE ST_MakeLine(f.position::geometry, t.position::geometry)::geography
                          END,
-                 track_source = CASE WHEN tr.from_station_id = f.id AND tr.to_station_id = t.id
-                                          AND tr.mode = $7 AND tr.number IS NOT DISTINCT FROM $10
-                                     THEN tr.track_source ELSE 'straight' END,
-                 distance_km = ST_Distance(f.position, t.position) / 1000,
-                 updated_at = now()
-             FROM stations f, stations t
-             WHERE f.id = $2 AND t.id = $3 AND tr.id = $13
+                 track_source = CASE WHEN kept.ok THEN tr.track_source ELSE 'straight' END,
+                 track_searched_at = CASE WHEN kept.ok THEN tr.track_searched_at END,
+                 distance_manual_km = $13, updated_at = now()
+             FROM trips old
+             CROSS JOIN LATERAL (SELECT
+                 old.from_station_id = $2 AND old.to_station_id = $3 AND old.mode = $7
+                 AND CASE WHEN old.track_source = 'transitous'
+                          THEN old.number IS NOT DISTINCT FROM $10
+                          ELSE old.train_type IS NOT DISTINCT FROM $8 END AS ok) kept,
+             stations f, stations t
+             WHERE f.id = $2 AND t.id = $3 AND tr.id = $14 AND old.id = tr.id
              RETURNING tr.id"
         }
     };
@@ -250,6 +264,7 @@ pub async fn save_trip(pool: &PgPool, id: Option<i64>, input: &TripInput) -> App
         .bind(&trip.number)
         .bind(trip.price_cents)
         .bind(&trip.note)
+        .bind(trip.distance_manual_km)
         .bind(id)
         .fetch_optional(pool)
         .await
@@ -263,6 +278,7 @@ pub async fn save_trip(pool: &PgPool, id: Option<i64>, input: &TripInput) -> App
             Err(error) => tracing::error!(trip = saved, track_ref, %error, "run track failed"),
         }
     }
+    update_distance(pool, saved).await?;
     get_trip(pool, saved).await
 }
 
@@ -330,6 +346,8 @@ const JOURNEY_SELECT: &str = "
     SELECT j.id, j.title, j.started_on, j.note,
            count(tr.id) AS trip_count,
            coalesce(sum(tr.distance_km), 0)::float8 AS distance_km,
+           count(tr.id) FILTER (WHERE tr.distance_manual_km IS NULL
+                                  AND tr.track_source = 'straight') AS estimated_distances,
            sum(tr.price_cents)::bigint AS price_cents,
            coalesce(to_char(min(tr.departed_at) AT TIME ZONE 'Europe/Paris', 'YYYY-MM-DD'),
                     to_char(j.started_on, 'YYYY-MM-DD')) AS first_date
@@ -426,6 +444,7 @@ mod tests {
             price_cents: Some(4_590),
             note: None,
             track_ref: None,
+            distance_manual_km: None,
         }
     }
 
@@ -530,7 +549,9 @@ mod tests {
         // 10:13 Paris (UTC+2 in July) -> 11:30 London (UTC+1): 2 h 17 min.
         assert_eq!(trip.duration_minutes, Some(137));
         let km = trip.distance_km.expect("distance");
-        assert!((340.0..350.0).contains(&km), "{km}");
+        // 344 km in a straight line, 1.15 times as much by high-speed train.
+        assert!((390.0..400.0).contains(&km), "{km}");
+        assert!(trip.distance_estimated);
         assert_eq!(trip.track_source, "straight");
     }
 
@@ -641,9 +662,12 @@ mod tests {
         i.track_ref = Some(track_ref.clone());
         let trip = save_trip(&pool, None, &i).await.expect("save");
         assert_eq!(trip.track_source, "transitous");
-        let straight = trip.distance_km.expect("distance");
         let (km, points) = track(&pool, trip.id).await;
-        assert!(km > straight && km < 720.0, "{km} km, straight {straight}");
+        assert!(
+            (600.0..720.0).contains(&km),
+            "577 km in a straight line: {km}"
+        );
+        assert!((trip.distance_km.expect("distance") - km).abs() < 0.001);
         assert!(points > 20, "{points} points");
 
         // Changing the price keeps the track, changing the station does not.

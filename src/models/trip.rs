@@ -25,6 +25,9 @@ pub struct TripInput {
     /// Run found by number (`Run::track_ref`): the trip gets its real track.
     #[serde(default)]
     pub track_ref: Option<String>,
+    /// Distance typed by the user, when they know better.
+    #[serde(default)]
+    pub distance_manual_km: Option<f64>,
 }
 
 /// A trip as shown by the app, with local dates and times of each station.
@@ -50,7 +53,12 @@ pub struct Trip {
     pub number: Option<String>,
     pub price_cents: Option<i32>,
     pub distance_km: Option<f64>,
+    /// No track and no typed distance: straight line times a detour factor.
+    pub distance_estimated: bool,
+    pub distance_manual_km: Option<f64>,
     pub track_source: String,
+    /// False: no search has been made yet for a real track.
+    pub track_searched: bool,
     pub note: Option<String>,
     pub photo_count: i64,
     /// File name of the first photo.
@@ -73,6 +81,8 @@ pub struct Journey {
     pub note: Option<String>,
     pub trip_count: i64,
     pub distance_km: f64,
+    /// Trips whose distance is estimated.
+    pub estimated_distances: i64,
     pub price_cents: Option<i64>,
     /// Date of the first trip (local time), or started_on.
     pub first_date: Option<String>,

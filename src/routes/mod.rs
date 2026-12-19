@@ -13,13 +13,15 @@ use std::sync::Arc;
 
 use axum::extract::DefaultBodyLimit;
 use axum::http::StatusCode;
-use axum::routing::{get, put};
+use axum::routing::{get, post, put};
 use axum::{Json, Router};
+use chrono::NaiveDate;
 use serde_json::{json, Value};
 use sqlx::PgPool;
 use tower_http::services::{ServeDir, ServeFile};
 use tower_http::trace::TraceLayer;
 
+use crate::error::AppResult;
 use crate::services::photos::MAX_IMAGE_BYTES;
 use crate::services::transitous::Transitous;
 
@@ -66,6 +68,7 @@ pub fn router(
                 // Image, thumbnail and form overhead.
                 .layer(DefaultBodyLimit::max(MAX_IMAGE_BYTES + 1024 * 1024)),
         )
+        .route("/trips/{id}/track", post(trips::find_track))
         .route("/journeys/{id}/photos", get(photos::of_journey))
         .route("/photos/{id}", put(photos::update).delete(photos::delete))
         .route("/photos/files/{name}", get(photos::file))
@@ -80,6 +83,15 @@ pub fn router(
             photos_dir: photos_dir.to_owned(),
             transitous: transitous.map(Arc::new),
         })
+}
+
+/// Today in France.
+async fn current_date(pool: &PgPool) -> AppResult<NaiveDate> {
+    Ok(
+        sqlx::query_scalar("SELECT (now() AT TIME ZONE 'Europe/Paris')::date")
+            .fetch_one(pool)
+            .await?,
+    )
 }
 
 async fn api_not_found() -> (StatusCode, Json<Value>) {

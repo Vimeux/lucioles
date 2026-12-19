@@ -1,0 +1,198 @@
+{
+ "itineraries": [
+  {
+   "legs": [
+    {
+     "mode": "WALK",
+     "legGeometry": {
+      "points": "eq~ntA`~|`@v_@nk@",
+      "precision": 6
+     }
+    },
+    {
+     "mode": "HIGHSPEED_RAIL",
+     "displayName": "TGV INOUI 8480",
+     "agencyName": "SNCF VOYAGEURS",
+     "legGeometry": {
+      "points": "{h}ntAdb}`@qpc@}f_@sp`@gnJwsVl_D{tz@i|Zcff@cvQsxSi`iA{gk@emv@ggn@qpb@gd|@g{N{urAqkj@uvtAa}_A}n|@qnwAam{@utoAqmr@ogmBaek@kdlB}{hAaez@s_fAip~AgcfAuiyAa|lAkmZwkhAczZ{emAsiz@mquAan}@_uwAklFqpsAgqSyl^i|f@yvd@is`@adu@q~n@sf`@i}dA_wUmjOky}@|w_@yc`AwaFoxdAxfh@e|mAwa\\w}cAtiuAq|}@jdFaopAezi@}tuBsa]cw_Awe\\aap@ygrAozoAgyr@w`wCduFitbHyfk@kjmA}~HsaeAugCmc_ApUy}r@sc~@it}AewgA_dy@a_Uu_{@_sEirw@~~Mo~Ya~Tsqs@mjXkao@njCyhq@saI_hiAko]}taAshh@_bqAthBkc|AbxCyimAaqi@uuyA}`~@ctsA}vhAgd|@cbqByhzAuqkAqzfAwocB}siAii}A_e}AheJofaA~~\\ydzAstKk~iA{sa@e}s@a__Ausq@_a}@udn@udiAqox@_aNefr@go|@kns@q{rAqao@sz{AkrdAmez@}rqAk_m@{swAeuc@ai}Asl_@s|eBfpDmgsB`fGuvyAiqYihjBocp@_aqBwkk@{{gB~vAojwApxQy}sA}xf@guz@ovbAupf@_blBmc~@_cqAwdo@czcB_hp@_foBqb]ajiCc}i@u_|Be}w@y_tEuhg@ikfBqvw@yvyAya|A{zeA{n`BwbaBucmA_feAymn@e}gAmfe@kmmBc`k@yvbA_btAszl@eiYoyt@sgS}jsAq}j@adbBwpa@_f|B_mg@qhaAgpeAstcB_bxBs`hCm~qB_do@}wj@{eSouZvHa~V_j\\uaEupF",
+      "precision": 6
+     }
+    },
+    {
+     "mode": "WALK",
+     "legGeometry": {
+      "points": "}z_d|AqeslC_x@qp@",
+      "precision": 6
+     }
+    },
+    {
+     "mode": "SUBWAY",
+     "displayName": "6",
+     "agencyName": "RATP",
+     "legGeometry": {
+      "points": "osad|AqvtlCx}GireBihDq`J",
+      "precision": 6
+     }
+    },
+    {
+     "mode": "WALK",
+     "legGeometry": {
+      "points": "s|}c|A{mfpC|j@ko@",
+      "precision": 6
+     }
+    },
+    {
+     "mode": "SUBWAY",
+     "displayName": "14",
+     "agencyName": "RATP",
+     "legGeometry": {
+      "points": "cs|c|AmbhpCwhGphL",
+      "precision": 6
+     }
+    },
+    {
+     "mode": "WALK",
+     "legGeometry": {
+      "points": "}_ed|Ay|zoCqs@pRyNuP",
+      "precision": 6
+     }
+    },
+    {
+     "mode": "HIGHSPEED_RAIL",
+     "displayName": "TGV INOUI 6607",
+     "agencyName": "SNCF VOYAGEURS",
+     "legGeometry": {
+      "points": "swfd|Amt{oChjP}k`@fkQipSxbQohZnq`@adWb|X_|H`w`@ixLjn|@unKdlY|vDpdSaoLrgOwbn@pPgok@fom@}`bAzgr@_dq@tc_Am}]hgv@uibBxmN{dhBtgIqqoBxwmAseiBhcuAwu~Atd~BuuxCxe`Ak}qBb~h@mdiAzyMmcbF~{hA{naDvwvA{fhBhi{Bmb~Alkz@ab`@nkd@iwgAten@wi{@~v`Ach_Bb{u@qimB`cUkmrArr{@kbjAl{fCejfEdo|@gznCn`bAcuwCthsA}vjA~zd@{raBj_l@gkkAld|AuwaBxm~BidnA`m`FsydCtoz@xs@fg~AkrJ`{mB}z|Az{yCclbB~u`Be`o@`xxAyt[x_sCiueAxvqBy||@pmbBsnm@fznAjkNfqx@et\\nb`@{pfBzd~@aycBfabAisUxqmB|o@dyfBgsG`qfCacM||bBsyt@xup@miaApjaA{ge@l`oAmyi@helBm~s@zxqBm`s@vutB_sa@jtq@|g[tuu@e_JbodA{lsAt{_Bu~oBxc{@wdy@|o]icrA|_hAsvb@`xzBbm[parDqrKhh_C}dT`pjBchM|tiB_mW~c}Aa_UniXvvKhoSlj\\xjUeqXfiQtkWx|GrzRloc@ra@jvPl@",
+      "precision": 6
+     }
+    },
+    {
+     "mode": "WALK",
+     "legGeometry": {
+      "points": "od_hvAa`rgHfEaQ",
+      "precision": 6
+     }
+    }
+   ]
+  },
+  {
+   "legs": [
+    {
+     "mode": "WALK",
+     "legGeometry": {
+      "points": "eq~ntA`~|`@v_@nk@",
+      "precision": 6
+     }
+    },
+    {
+     "mode": "LONG_DISTANCE",
+     "displayName": "IC 4655",
+     "agencyName": "SNCF VOYAGEURS",
+     "legGeometry": {
+      "points": "{h}ntAdb}`@daj@tb@na`A_|NxgaBshjApq^_mcB~vgBoy}DpqyBgsdBj`bA{{sA}s[sjcAiqVazcDg~I}lsAdeJumwAzoGqgtAtaNykfAx}YammA~u^{oq@l`{@_elCthwAkd~BftlAik~BblpBafjAr{|@vgJlmZy}b@p}m@bsQbfz@ybVxzYy}~AznSgnkBpOuplBt`t@uscEjgIg|i@x__AchbAx{d@}{iCfws@emoD`d\\u{{Bdb_@_uiCpkGwdwAieF_xdBoeT{sjA|bdCiai@hai@gioIy{@}zvAjlDy`LxcQgcAt{`Ahxy@zptB~maBzs~ConkAlqyBkynB~y`Babq@zwjCw~wAtxx@awm@|mWqpI||n@ojYp{]kyu@ttd@iv_@rx[_`b@zyq@_h_@dos@iln@t|a@uidAtqb@klcAfdm@qqtAvjb@iwo@rpb@qr}@zif@stjBhwy@k|iBpw`@a|fDhbg@mxyA~igAwxmCrdZ}ldDfg@szxAgqBoahBuq@k_`Adec@yy}AfdK}_v@buWm}uCb|c@ktyAhuEkmrCevFgruBtyEqsjAys@czvC_|Sqfb@yxT_neB{iGqnhE~b{@snhBsdX_l|Ag~z@ix|@ob}@wox@gcp@_kXccZiw_A{qp@e~s@ux_@{v~Bz|TygiA`uBk_yBneLgrhHpcAqybCkatCo|nFeej@gwu@odDqwfAoxXqkhAakm@opOml|BueuB{{yAuwnAam}@_lY}aUgiK_z_@ozTit[edcBxzAeqx@s`d@{noAqtn@u~uC~t@mbnAa`r@q`m@m}`AmwxBcf_@cguA_ws@qn}@mg{@i_`A{pa@kneA??",
+      "precision": 6
+     }
+    },
+    {
+     "mode": "WALK",
+     "legGeometry": {
+      "points": "q~hrrA_bniGl@t@",
+      "precision": 6
+     }
+    },
+    {
+     "mode": "REGIONAL_RAIL",
+     "displayName": "AVE",
+     "agencyName": "RENFE OPERADORA",
+     "legGeometry": {
+      "points": "}|hrrAq`niGmb]yep@d}p@cqgE{w`@ew}AmjyB{}cEc|bAufyCa|v@mi`@ymwAcFsj_D_sbAkv_Bn_[{blAnnpAcgoBtyq@ahoBs{Sqf}AQolu@wqr@uksA_mVcs}B}`y@_rgA{re@}nqA_ezAsvoB{f|AmraDghzBum`Bw_~As|_BkdS{nmAlmBwn}B`kCqqjB`o_@sawBvmViihBnsk@oobBb_g@sqmB`wZarsCirjAynkB_tx@e_wA}ue@kohAsSwl{BclkA__eAkl_@aex@ybVe|g@uen@mv_Ao|RgmcAxp`@yocAtwY}jdAfxuGczg@dtdBmbQn{y@gbTtzEo`T}vB_v[qnTmtLfu@",
+      "precision": 6
+     }
+    },
+    {
+     "mode": "WALK",
+     "legGeometry": {
+      "points": "up~gvA}xrgHqLxE",
+      "precision": 6
+     }
+    }
+   ]
+  },
+  {
+   "legs": [
+    {
+     "mode": "WALK",
+     "legGeometry": {
+      "points": "eq~ntA`~|`@v_@nk@",
+      "precision": 6
+     }
+    },
+    {
+     "mode": "HIGHSPEED_RAIL",
+     "displayName": "TGV INOUI 8478",
+     "agencyName": "SNCF VOYAGEURS",
+     "legGeometry": {
+      "points": "{h}ntAdb}`@}qc@ud_@qpa@qiJsrVvgCgg{@ipZ_he@opSwmSaxgA}zm@u|x@{hp@mu`@cm{@swNmeuAwbm@mwtAgx`Aopz@k~}Ask}@uskAwcq@mrvB{~l@afdBmbiAedw@avcA{{`BslhAwfwAsmnA}}TyfiAedb@ssoAof{@wrtA{{x@qtwAo~EetcBocQ_fxA{lH{giAolGqfsAtpT_l}AhfJqf`Aueu@ccuAq~`@uysAedg@_mqAudDep|A|iGoeaB{pDqg|AyrBaxuAcr@_|aBg|IqpmAsbEcz|AmzFa_sAhxIg|{@wrScux@c`b@{naAumx@yfhAgz[{axAooIwkpAitk@wjvAsidAc`fAupfAigz@sdbA_st@ivTgqkAmdUubhAcfm@_seAsjHit}AhhJg_nAkcZyv~Awe~@{rsAagaA_m_AkhpB_vwAccvAogiAufvAmucAscjB{t_BweMmfbAzre@axyAkbE_{mAas[_kz@aqs@aih@g}~@i`u@iuqAo`y@m_Umom@kck@ezy@q|vAujk@ibzAiny@yi|@ujwAktw@sktAkr]ipyA_ai@s{hBcj@ijoBb{Mmy~Ac{RcfkBubo@s_cBajo@}iwBg_GsgsA|vVomwAsp\\cs_Aeut@mpm@s~tBejp@qk`Ayuz@{teBoqi@gojB_ye@kjpC{yf@ux}Bwpt@kq|Dgph@aseCifv@_uzAwlnAgwcAyuiBocaBcquAqeoA}|o@{lbAygX_hiA{~s@gmkBezvAm}n@oj^k`n@}qQwktA{_h@ufxAeab@_gkBwy\\qoxA_hhAugaBkqoB{veCgojBqh{@aldAi|`@ulX~rLql]grc@yrGetI",
+      "precision": 6
+     }
+    },
+    {
+     "mode": "WALK",
+     "legGeometry": {
+      "points": "}z_d|AqeslC_x@qp@",
+      "precision": 6
+     }
+    },
+    {
+     "mode": "SUBWAY",
+     "displayName": "6",
+     "agencyName": "RATP",
+     "legGeometry": {
+      "points": "osad|AqvtlCx}GireBihDq`J",
+      "precision": 6
+     }
+    },
+    {
+     "mode": "WALK",
+     "legGeometry": {
+      "points": "s|}c|A{mfpC|j@ko@",
+      "precision": 6
+     }
+    },
+    {
+     "mode": "SUBWAY",
+     "displayName": "14",
+     "agencyName": "RATP",
+     "legGeometry": {
+      "points": "cs|c|AmbhpCwhGphL",
+      "precision": 6
+     }
+    },
+    {
+     "mode": "WALK",
+     "legGeometry": {
+      "points": "}_ed|Ay|zoCjJys@",
+      "precision": 6
+     }
+    },
+    {
+     "mode": "HIGHSPEED_RAIL",
+     "displayName": "FR 6647",
+     "agencyName": "TRENITALIA",
+     "legGeometry": {
+      "points": "utdd|Awq|oC`~mCgp~Bxl_G}n}PtalOwjoVp|uP_gsXn~bT{ra^pr}a@{qsPzs{PwkoHruuWctxIrldMibkJzhzXiss@b`{Apol@",
+      "precision": 6
+     }
+    },
+    {
+     "mode": "WALK",
+     "legGeometry": {
+      "points": "kp~gvAavsgH{L|b@",
+      "precision": 6
+     }
+    }
+   ]
+  }
+ ],
+ "direct": []
+}

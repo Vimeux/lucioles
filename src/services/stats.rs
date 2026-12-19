@@ -34,6 +34,10 @@ pub struct StatTrip {
     pub from_country: Option<String>,
     pub to_country: Option<String>,
     pub distance_km: Option<f64>,
+    /// Neither a real track nor a typed distance.
+    pub distance_estimated: bool,
+    /// Durations are estimated from the straight line, whatever the real distance.
+    pub straight_km: f64,
     /// Exact duration, when both times are known.
     pub duration_minutes: Option<i64>,
     pub price_cents: Option<i32>,
@@ -43,6 +47,8 @@ pub struct StatTrip {
 pub struct Stats {
     pub trips: usize,
     pub distance_km: f64,
+    /// Trips whose distance is estimated.
+    pub estimated_distances: usize,
     /// Exact durations plus estimates.
     pub duration_minutes: i64,
     /// Trips whose duration is estimated from the distance.
@@ -139,7 +145,7 @@ pub fn compute(all: &[StatTrip], filter: &StatsFilter) -> Stats {
         let family = family(&trip.mode, trip.train_type.as_deref());
         let minutes = trip.duration_minutes.unwrap_or_else(|| {
             estimated_trips += 1;
-            estimate_minutes(family, km)
+            estimate_minutes(family, trip.straight_km)
         });
         distance_km += km;
         duration_minutes += minutes;
@@ -176,6 +182,7 @@ pub fn compute(all: &[StatTrip], filter: &StatsFilter) -> Stats {
     Stats {
         trips: trips.len(),
         distance_km,
+        estimated_distances: trips.iter().filter(|t| t.distance_estimated).count(),
         duration_minutes,
         estimated_trips,
         price_cents: (priced_trips > 0).then_some(price_cents),
@@ -201,6 +208,9 @@ pub async fn stats(pool: &PgPool, filter: &StatsFilter) -> AppResult<Stats> {
                 tr.mode, tr.train_type, tr.from_station_id, tr.to_station_id,
                 f.country AS from_country, t.country AS to_country,
                 tr.distance_km::float8 AS distance_km,
+                tr.distance_manual_km IS NULL AND tr.track_source = 'straight'
+                    AS distance_estimated,
+                ST_Distance(f.position, t.position) / 1000 AS straight_km,
                 (extract(epoch FROM tr.arrived_at - tr.departed_at) / 60)::bigint
                     AS duration_minutes,
                 tr.price_cents
@@ -231,6 +241,8 @@ mod tests {
             from_country: Some("FR".into()),
             to_country: Some("FR".into()),
             distance_km: Some(km),
+            distance_estimated: false,
+            straight_km: km,
             duration_minutes: Some(60),
             price_cents: None,
         }
@@ -256,6 +268,8 @@ mod tests {
     fn exact_durations_win_over_estimates() {
         let mut unknown = trip(2025, 1, "TGV INOUI", 390.0);
         unknown.duration_minutes = None;
+        unknown.distance_km = Some(450.0); // along the tracks: no effect on the duration
+        unknown.distance_estimated = true;
         let stats = compute(
             &[trip(2025, 1, "TGV INOUI", 390.0), unknown],
             &StatsFilter::default(),
@@ -263,6 +277,7 @@ mod tests {
         assert_eq!(stats.estimated_trips, 1);
         assert_eq!(stats.families[0].estimated_trips, 1);
         assert_eq!(stats.duration_minutes, 60 + 119);
+        assert_eq!((stats.estimated_distances, stats.distance_km), (1, 840.0));
     }
 
     #[test]

@@ -158,6 +158,7 @@ mod tests {
             price_cents: None,
             note: None,
             track_ref: None,
+            distance_manual_km: None,
         }
     }
 

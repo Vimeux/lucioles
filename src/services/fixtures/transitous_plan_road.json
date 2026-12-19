@@ -1,0 +1,16 @@
+{
+ "itineraries": [],
+ "direct": [
+  {
+   "legs": [
+    {
+     "mode": "CAR",
+     "legGeometry": {
+      "points": "qz~gvAutogHwrJo}@inGnkCsnLqzC{{LyxEwmCsa^mXyrOtbFauLuhXygbAeh_@mec@{~QqifBiwc@wtrBo|h@oulCuxCoymBstnA{s|AcznA{`yBy}yAinZcglAegJaiz@wjQyiU_|XazV{i|@spIk}|@cnMieu@sdO}ow@ysFiea@kwMuc\\mqTain@{bL_uUhwO_ai@rmCugk@sj[ibaBuzLsjZe`VaxYwfOqsm@tp@ce`@ns@kkd@yhEo`g@bkQ_qcAbzIcq`@n}f@waXvqn@s~AxpQ{`u@xoZoeO|~a@qyl@dsPoho@yrA{re@wtV_z@}bVssHiwBetu@ogPuyi@msSm~l@q`Xwij@mxDedo@sdPidv@pfFail@kaGyo`@w`FyeFerU`vJe}Fk{@gmUedI_l@qbd@wpMacMmvk@gJwzJy_@_sF}jEkkCayD}]_fIuiEukDeXwA",
+      "precision": 6
+     }
+    }
+   ]
+  }
+ ]
+}

@@ -10,7 +10,7 @@ use chrono::{DateTime, Datelike, Days, NaiveDate, SecondsFormat, Utc};
 use serde::de::DeserializeOwned;
 use serde::{Deserialize, Serialize};
 use sqlx::PgPool;
-use tokio::sync::Mutex;
+use tokio::sync::{Mutex, MutexGuard};
 
 use crate::error::{AppError, AppResult};
 use crate::models::train::{Run, RunStop, TrainQuery, TrainSearch};
@@ -132,6 +132,22 @@ impl Transitous {
         path: &str,
         query: &[(&str, String)],
     ) -> AppResult<T> {
+        self.ask(path, query)
+            .await?
+            .ok_or_else(|| AppError::Unavailable(UNAVAILABLE.to_owned()))
+    }
+
+    /// Waits for the previous search to end.
+    pub async fn turn(&self) -> MutexGuard<'_, ()> {
+        self.turn.lock().await
+    }
+
+    /// None when Transitous answers that it cannot handle this very question.
+    pub async fn ask<T: DeserializeOwned>(
+        &self,
+        path: &str,
+        query: &[(&str, String)],
+    ) -> AppResult<Option<T>> {
         tracing::info!(path, "calling Transitous");
         let answer = async {
             self.http
@@ -143,10 +159,16 @@ impl Transitous {
                 .json::<T>()
                 .await
         };
-        answer.await.map_err(|error| {
-            tracing::warn!(%error, path, "Transitous call failed");
-            AppError::Unavailable(UNAVAILABLE.to_owned())
-        })
+        match answer.await {
+            Ok(answer) => Ok(Some(answer)),
+            Err(error) => {
+                tracing::warn!(%error, path, "Transitous call failed");
+                match error.status().map(|s| s.as_u16()) {
+                    Some(400 | 404 | 422) => Ok(None),
+                    _ => Err(AppError::Unavailable(UNAVAILABLE.to_owned())),
+                }
+            }
+        }
     }
 
     /// Runs with this number leaving the station on this day (local time of the station).
@@ -346,7 +368,7 @@ pub fn run_key(trip_id: &str) -> String {
     format!("run:{trip_id}")
 }
 
-async fn read_cache<T: DeserializeOwned>(
+pub async fn read_cache<T: DeserializeOwned>(
     pool: &PgPool,
     key: &str,
     max_age_days: Option<i32>,
@@ -363,7 +385,7 @@ async fn read_cache<T: DeserializeOwned>(
     Ok(payload.and_then(|p| serde_json::from_str(&p).ok()))
 }
 
-async fn write_cache<T: Serialize>(pool: &PgPool, key: &str, value: &T) -> AppResult<()> {
+pub async fn write_cache<T: Serialize>(pool: &PgPool, key: &str, value: &T) -> AppResult<()> {
     let payload = serde_json::to_string(value).map_err(anyhow::Error::from)?;
     sqlx::query(
         "INSERT INTO transitous_cache (key, payload) VALUES ($1, $2::jsonb)
@@ -458,7 +480,7 @@ fn matches_number(candidate: &str, wanted: &str) -> bool {
 }
 
 /// Type shown by the form (see `TYPES` in tripForm.ts), which also gives the colour family.
-fn train_type(mode: &str, display_name: &str, agency: &str) -> Option<&'static str> {
+pub fn train_type(mode: &str, display_name: &str, agency: &str) -> Option<&'static str> {
     let text = format!("{display_name} {agency}").to_lowercase();
     let has = |word: &str| text.split_whitespace().any(|w| w == word);
     if mode == "COACH" {
@@ -487,7 +509,7 @@ fn train_type(mode: &str, display_name: &str, agency: &str) -> Option<&'static s
     if let Some((_, label)) = known.iter().find(|(word, _)| has(word)) {
         return Some(label);
     }
-    if mode == "HIGHSPEED_RAIL" && has("trenitalia") {
+    if has("trenitalia") && (mode == "HIGHSPEED_RAIL" || has("fr")) {
         return Some("Frecciarossa");
     }
     if has("sncf") {
@@ -536,6 +558,36 @@ pub mod tests {
         let app = Router::new()
             .route("/v6/stoptimes", answer(DEPARTURES, calls.clone()))
             .route("/v6/trip", answer(TRIP, calls.clone()));
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0")
+            .await
+            .expect("bind");
+        let url = format!("http://{}", listener.local_addr().expect("address"));
+        tokio::spawn(async move { axum::serve(listener, app).await });
+        (Transitous::new("test", &url).expect("client"), calls)
+    }
+
+    /// Local journey planner: one answer for direct trains, one for connections, one for roads.
+    pub async fn planner(
+        direct: &'static str,
+        connection: &'static str,
+        road: &'static str,
+    ) -> (Transitous, Arc<AtomicUsize>) {
+        let calls = Arc::new(AtomicUsize::new(0));
+        let counter = calls.clone();
+        let app = Router::new().route(
+            "/v6/plan",
+            get(move |uri: axum::http::Uri| async move {
+                counter.fetch_add(1, Ordering::SeqCst);
+                let query = uri.query().unwrap_or("");
+                if query.contains("directModes=CAR") {
+                    road
+                } else if query.contains("maxTransfers=0") {
+                    direct
+                } else {
+                    connection
+                }
+            }),
+        );
         let listener = tokio::net::TcpListener::bind("127.0.0.1:0")
             .await
             .expect("bind");
