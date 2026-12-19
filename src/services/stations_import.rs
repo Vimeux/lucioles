@@ -1,9 +1,11 @@
 //! Import of the Trainline open data stations file (`stations.csv`, `;` separated, ODbL).
 //!
 //! Idempotent: rows are upserted on (source = 'trainline', source_ref = Trainline id).
-//! Cities (groups of stations), airports and rows without coordinates are skipped.
+//! Cities (groups of stations), airports and rows without coordinates are skipped. Some real stations
+//! are flagged as cities (Nevers, Dax, Poitiers): they are kept, see `is_group`.
 //! Nothing is ever deleted.
 
+use std::collections::HashMap;
 use std::io::Read;
 
 use anyhow::{Context, Result};
@@ -30,6 +32,8 @@ struct Row {
     name: String,
     #[serde(default)]
     uic: String,
+    #[serde(default)]
+    parent_station_id: String,
     #[serde(default)]
     latitude: String,
     #[serde(default)]
@@ -116,6 +120,13 @@ impl Row {
         }
     }
 
+    /// A city that only groups stations. With its own railway code (UIC) and less than two
+    /// coded stations attached (Poitiers only has its coach station), it is the station itself.
+    fn is_group(&self, attached: &HashMap<String, usize>) -> bool {
+        self.is_city
+            && (self.uic.trim().is_empty() || attached.get(self.id.trim()).is_some_and(|n| *n >= 2))
+    }
+
     fn position(&self) -> Option<(f64, f64)> {
         let lat: f64 = self.latitude.trim().parse().ok()?;
         let lon: f64 = self.longitude.trim().parse().ok()?;
@@ -130,12 +141,22 @@ pub fn parse(reader: impl Read) -> Result<(Vec<NewStation>, ImportSummary)> {
         .delimiter(b';')
         .flexible(true)
         .from_reader(reader);
+    let rows = csv
+        .deserialize::<Row>()
+        .enumerate()
+        // +2: header line, and lines are numbered from 1.
+        .map(|(index, row)| row.with_context(|| format!("invalid row at line {}", index + 2)))
+        .collect::<Result<Vec<_>>>()?;
+    let mut attached: HashMap<String, usize> = HashMap::new();
+    for row in rows.iter().filter(|row| !row.uic.trim().is_empty()) {
+        if let Some(parent) = non_empty(&row.parent_station_id) {
+            *attached.entry(parent).or_default() += 1;
+        }
+    }
     let mut stations = Vec::new();
     let mut summary = ImportSummary::default();
-    for (index, record) in csv.deserialize::<Row>().enumerate() {
-        // +2: header line, and lines are numbered from 1.
-        let row = record.with_context(|| format!("invalid row at line {}", index + 2))?;
-        if row.is_city {
+    for row in rows {
+        if row.is_group(&attached) {
             summary.skipped_city += 1;
             continue;
         }
@@ -287,6 +308,22 @@ mod tests {
                 skipped_no_position: 2,
             }
         );
+    }
+
+    #[test]
+    fn keeps_stations_flagged_as_cities() {
+        let (stations, summary) = parse_lines(&[
+            "4857;Nevers;nevers;;46.989;3.158;;FR;Europe/Paris;t;f;f;f;;;;",
+            "4858;Nevers;nevers-gare;8769600;46.987;3.150;4857;FR;Europe/Paris;t;f;f;t;FRNVS;;;",
+            "30;Poitiers;poitiers;8757500;46.582;0.333;;FR;Europe/Paris;t;f;f;t;FRPIT;;;",
+            "31;Poitiers Gare Routière;p-bus;8757599;46.583;0.333;30;FR;Europe/Paris;f;f;f;t;;;FLX3;",
+            "4718;Lyon;lyon;8724853;45.76;4.85;;FR;Europe/Paris;t;f;f;t;FRLYS;;;",
+            "4676;Lyon Part-Dieu;lyon-pd;8772320;45.760;4.859;4718;FR;Europe/Paris;f;t;f;t;FRLPD;;;",
+            "4677;Lyon Perrache;lyon-p;8772319;45.748;4.825;4718;FR;Europe/Paris;f;f;f;t;FRLPR;;;",
+        ]);
+        let refs: Vec<_> = stations.iter().map(|s| s.source_ref.as_str()).collect();
+        assert_eq!(refs, ["4858", "30", "31", "4676", "4677"]);
+        assert_eq!(summary.skipped_city, 2);
     }
 
     #[test]

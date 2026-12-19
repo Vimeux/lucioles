@@ -83,6 +83,8 @@ struct Polyline {
 #[serde(rename_all = "camelCase")]
 struct Place {
     name: String,
+    #[serde(default)]
+    tz: Option<String>,
     lat: f64,
     lon: f64,
     #[serde(default)]
@@ -383,10 +385,12 @@ async fn locate_stops(pool: &PgPool, stops: &[Place], kind: &str) -> AppResult<V
             "WITH p AS (SELECT ST_SetSRID(ST_MakePoint($2, $3), 4326)::geography AS position)
              SELECT s.id, to_char($5 AT TIME ZONE coalesce(s.time_zone, 'Europe/Paris'), 'HH24:MI')
              FROM stations s, p
-             WHERE s.kind = $4 AND ST_DWithin(s.position, p.position, 1200)
+             -- Many coach stations are known to rail operators too, hence of kind 'train'.
+             WHERE (s.kind = $4 OR $4 = 'bus') AND ST_DWithin(s.position, p.position, 1200)
              ORDER BY similarity(s.search_name, normalize_station_name($1))
                       + CASE WHEN s.is_suggestable THEN 0.5 ELSE 0 END
                       + CASE WHEN s.is_main THEN 0.4 ELSE 0 END
+                      + CASE WHEN s.kind = $4 THEN 0.3 ELSE 0 END
                       - ST_Distance(s.position, p.position) / 1000 DESC, s.id
              LIMIT 1",
         )
@@ -399,7 +403,7 @@ async fn locate_stops(pool: &PgPool, stops: &[Place], kind: &str) -> AppResult<V
         .await?;
         let (station, arrival_time) = match found {
             Some((id, time)) => (Some(stations::get(pool, id).await?), time),
-            None => (None, None),
+            None => (None, time_at_stop(pool, stop).await?),
         };
         located.push(RunStop {
             name: stop.name.clone(),
@@ -408,6 +412,18 @@ async fn locate_stops(pool: &PgPool, stops: &[Place], kind: &str) -> AppResult<V
         });
     }
     Ok(located)
+}
+
+/// Local time at a stop without any known station around.
+async fn time_at_stop(pool: &PgPool, stop: &Place) -> AppResult<Option<String>> {
+    Ok(sqlx::query_scalar(
+        "SELECT to_char($1 AT TIME ZONE coalesce(
+             (SELECT name FROM pg_timezone_names WHERE name = $2), 'Europe/Paris'), 'HH24:MI')",
+    )
+    .bind(stop.scheduled_arrival)
+    .bind(&stop.tz)
+    .fetch_one(pool)
+    .await?)
 }
 
 /// Same weekday as `old`, today or in the next six days.
