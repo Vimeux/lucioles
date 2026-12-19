@@ -67,10 +67,12 @@ Toutes les stats se calculent à partir des trajets.
 - `journeys` : id, title, started_on, note
 - `trips` : id, journey_id (nullable), from_station_id, to_station_id, departed_at, arrived_at, departure_time_known,
   mode (`train` | `bus`), train_type (TGV, TER, Ouigo, Intercités, nuit, étranger…), operator, number,
-  price_cents, distance_km, track `geography(LineString, 4326)`, track_source (`straight` | `routed` | `transitous`), note
+  price_cents, distance_km, track `geography(LineString, 4326)`, track_source (`straight` | `transitous` | `direct` | `connection` |
+  `road` | `routed`), distance_manual_km, track_searched_at, note
 - `photos` : id, trip_id, file_path, caption, taken_at, width, height, size_bytes, upload_id (unique, évite les doublons si l'envoi est repris)
 - `imports` : id, source (`sncf` | `ouigo` | `trainline`), message_id (unique), status, trip_id
-- `transitous_cache` : key, payload (jsonb), fetched_at — départs d'une gare (gardés un jour) et circulations (gardées)
+- `transitous_cache` : key, payload (jsonb), fetched_at — départs d'une gare (gardés un jour), circulations et
+  tracés par liaison et famille (gardés ; recherche sans résultat : 7 jours)
 - `badges` : id, code (unique), unlocked_at — les règles des badges vivent dans le code
 - `territories` : id, kind (`country` | `region`), code, name, geom `geography(MultiPolygon, 4326)`
 
@@ -86,7 +88,13 @@ Règles :
   (cache navigateur permanent). Pas d'original conservé. Supprimer un trajet supprime ses photos.
 - Dates en `timestamptz`. Afficher dans le fuseau de la gare concernée.
 - Index GiST sur toutes les colonnes géométriques.
-- Un vrai tracé est gardé tant que gares, mode et numéro ne changent pas. `distance_km` reste à vol d'oiseau jusqu'à l'étape 7.
+- Un vrai tracé est gardé tant que gares et mode ne changent pas, ni le numéro (`transitous`, la circulation exacte)
+  ou le type (autres sources).
+- `distance_km` (`services/tracks.rs`) : distance saisie à la main, sinon longueur du tracé, sinon estimation
+  (vol d'oiseau × coefficient de la famille), toujours signalée par « ≈ ».
+- Recherche du tracé, en arrière-plan après l'enregistrement : train direct de la même famille, sinon direct, sinon avec
+  correspondances (détour limité), route pour les cars. Le tracé doit commencer et finir près des gares.
+- Les durées estimées partent du vol d'oiseau (vitesses calibrées ainsi), pas de `distance_km`.
 - Tant qu'aucun vrai tracé n'existe, `track` est une ligne droite entre les deux gares (`track_source = 'straight'`).
 
 ## Sources de données externes
@@ -97,7 +105,7 @@ Règles :
   des trajets récents. Règles : User-Agent identifiable avec un contact, appels rares,
   résultats mis en cache en base, jamais d'appel en boucle. Ne connaît surtout que les horaires actuels :
   la saisie manuelle reste toujours possible.
-- **OpenRailRouting** : calcul des tracés sur les voies (étape 7). Lancé à la demande, les tracés
+- **OpenRailRouting** : en réserve, non utilisé (Transitous suffit à l'étape 7). Calcul des tracés sur les voies. Lancé à la demande, les tracés
   sont stockés en base pour pouvoir arrêter le moteur. Le serveur n'a que 8 Go de RAM :
   commencer par la France et les pays visités, ne pas tenter toute l'Europe d'un coup.
 - **Gmail** : source unique des confirmations de réservation (étape 8), via l'API Gmail ou IMAP.
@@ -150,15 +158,17 @@ TRANSITOUS_USER_AGENT=Lucioles/0.1 (+contact)
    familles (grande vitesse, régional, nuit, car) calculées dans `models/family.rs`, éclat selon le nombre de passages,
    allumage chronologique, gares qui scintillent, bulles, filtres année et famille.
 4. ✅ **Stats de base** (terminé le 2026-12-19) : écran Stats, `GET /api/stats?year=&mode=` (`services/stats.rs`, aussi utilisé
-   par les totaux du journal) : km à vol d'oiseau, temps, dépenses, gares, pays des gares, par famille, par année ou par mois.
+   par les totaux du journal) : km (réels depuis l'étape 7), temps, dépenses, gares, pays des gares, par famille, par année ou par mois.
 5. ✅ **Photos** (terminé le 2026-12-19) : compression sur le téléphone (2048 px, JPEG, sans GPS, `web/src/photoPrepare.ts`),
    envoi une par une avec reprise, galerie par trajet et par voyage, plein écran avec légende, vignette dans le journal,
    photos incluses dans la sauvegarde.
 6. ✅ **Numéro de train** (terminé le 2026-12-19) : `GET /api/trains` (`services/transitous.rs`) à partir de la gare de
    départ, de la date et du numéro ; préremplissage, vrai tracé coupé entre les deux gares. Date trop ancienne
    (plus de quelques jours) : horaires actuels du même jour de la semaine, signalés « à vérifier ».
-7. **Vrais tracés** ← prochaine étape : calcul sur les voies, distances réelles, recalcul des stats.
-8. **Import des mails** : confirmations SNCF Connect, Ouigo, Trainline depuis Gmail, écran de validation avant enregistrement.
+7. ✅ **Vrais tracés** (terminé le 2026-12-19) : `POST /api/trips/{id}/track` (`services/tracks.rs`), tracés Transitous
+   cherchés après chaque enregistrement, bouton « Chercher les vrais tracés » dans le journal, distances réelles partout,
+   estimation sinon, distance modifiable à la main.
+8. **Import des mails** ← prochaine étape : confirmations SNCF Connect, Ouigo, Trainline depuis Gmail, écran de validation avant enregistrement.
 9. **Côté ludique** : badges, pays et régions visités (PostGIS), récap annuel, images à partager.
 
 ## Façon de travailler
