@@ -4,6 +4,7 @@ mod badges;
 mod imports;
 mod map;
 mod photos;
+mod recap;
 mod stations;
 mod stats;
 mod status;
@@ -48,6 +49,8 @@ pub fn router(
         .route("/stats", get(stats::stats))
         .route("/badges", get(badges::list))
         .route("/badges/seen", post(badges::seen))
+        .route("/recaps/{year}", get(recap::get))
+        .route("/territories/outlines", get(territories::outlines))
         .route("/territories", get(territories::list))
         .route("/territories/map", get(territories::map))
         .route("/stations", get(stations::search).post(stations::create))

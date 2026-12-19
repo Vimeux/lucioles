@@ -2,6 +2,7 @@ pub mod badges;
 pub mod imports;
 pub mod map;
 pub mod photos;
+pub mod recap;
 pub mod stations;
 pub mod stations_import;
 pub mod stats;

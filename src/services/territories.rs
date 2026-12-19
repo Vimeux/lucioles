@@ -222,6 +222,19 @@ pub async fn map(pool: &PgPool) -> AppResult<Value> {
     Ok(json!({ "type": "FeatureCollection", "features": features }))
 }
 
+/// Every country, very simplified: background of the maps drawn by the app itself.
+pub async fn outlines(pool: &PgPool) -> AppResult<Value> {
+    let features: Vec<Value> = sqlx::query_scalar(
+        "SELECT json_build_object('type', 'Feature', 'geometry',
+                    ST_AsGeoJSON(ST_SimplifyPreserveTopology(geom::geometry, 0.04), 2)::json,
+                    'properties', json_build_object('code', code))
+         FROM territories WHERE kind = 'country' ORDER BY code",
+    )
+    .fetch_all(pool)
+    .await?;
+    Ok(json!({ "type": "FeatureCollection", "features": features }))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
