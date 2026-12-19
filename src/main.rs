@@ -40,6 +40,7 @@ async fn main() -> Result<()> {
 async fn serve(config: Config) -> Result<()> {
     let pool = db::connect(&config.database_url).await?;
     services::photos::prepare_dir(&config.photos_dir).await?;
+    services::territories::load(&pool).await?;
     let transitous = match &config.transitous_user_agent {
         Some(user_agent) => Some(Transitous::new(user_agent, &config.transitous_url)?),
         None => {

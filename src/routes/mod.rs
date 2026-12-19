@@ -6,6 +6,7 @@ mod photos;
 mod stations;
 mod stats;
 mod status;
+mod territories;
 mod trains;
 mod trips;
 
@@ -44,6 +45,8 @@ pub fn router(
         .route("/status", get(status::status))
         .route("/map", get(map::data))
         .route("/stats", get(stats::stats))
+        .route("/territories", get(territories::list))
+        .route("/territories/map", get(territories::map))
         .route("/stations", get(stations::search).post(stations::create))
         .route("/stations/{id}", get(stations::get))
         .route("/trains", get(trains::search))
