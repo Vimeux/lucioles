@@ -70,6 +70,7 @@ Toutes les stats se calculent à partir des trajets.
   price_cents, distance_km, track `geography(LineString, 4326)`, track_source (`straight` | `routed` | `transitous`), note
 - `photos` : id, trip_id, file_path, caption, taken_at, width, height, size_bytes, upload_id (unique, évite les doublons si l'envoi est repris)
 - `imports` : id, source (`sncf` | `ouigo` | `trainline`), message_id (unique), status, trip_id
+- `transitous_cache` : key, payload (jsonb), fetched_at — départs d'une gare (gardés un jour) et circulations (gardées)
 - `badges` : id, code (unique), unlocked_at — les règles des badges vivent dans le code
 - `territories` : id, kind (`country` | `region`), code, name, geom `geography(MultiPolygon, 4326)`
 
@@ -85,6 +86,7 @@ Règles :
   (cache navigateur permanent). Pas d'original conservé. Supprimer un trajet supprime ses photos.
 - Dates en `timestamptz`. Afficher dans le fuseau de la gare concernée.
 - Index GiST sur toutes les colonnes géométriques.
+- Un vrai tracé est gardé tant que gares, mode et numéro ne changent pas. `distance_km` reste à vol d'oiseau jusqu'à l'étape 7.
 - Tant qu'aucun vrai tracé n'existe, `track` est une ligne droite entre les deux gares (`track_source = 'straight'`).
 
 ## Sources de données externes
@@ -152,8 +154,10 @@ TRANSITOUS_USER_AGENT=Lucioles/0.1 (+contact)
 5. ✅ **Photos** (terminé le 2026-12-19) : compression sur le téléphone (2048 px, JPEG, sans GPS, `web/src/photoPrepare.ts`),
    envoi une par une avec reprise, galerie par trajet et par voyage, plein écran avec légende, vignette dans le journal,
    photos incluses dans la sauvegarde.
-6. **Numéro de train** ← prochaine étape : recherche via Transitous, préremplissage gares, horaires, tracé.
-7. **Vrais tracés** : calcul sur les voies, distances réelles, recalcul des stats.
+6. ✅ **Numéro de train** (terminé le 2026-12-19) : `GET /api/trains` (`services/transitous.rs`) à partir de la gare de
+   départ, de la date et du numéro ; préremplissage, vrai tracé coupé entre les deux gares. Date trop ancienne
+   (plus de quelques jours) : horaires actuels du même jour de la semaine, signalés « à vérifier ».
+7. **Vrais tracés** ← prochaine étape : calcul sur les voies, distances réelles, recalcul des stats.
 8. **Import des mails** : confirmations SNCF Connect, Ouigo, Trainline depuis Gmail, écran de validation avant enregistrement.
 9. **Côté ludique** : badges, pays et régions visités (PostGIS), récap annuel, images à partager.
 
@@ -162,6 +166,7 @@ TRANSITOUS_USER_AGENT=Lucioles/0.1 (+contact)
 - Avant une étape, proposer un court plan et attendre mon accord.
 - Dépôt public : aucune adresse, aucun nom de machine ni e-mail dans le code, la doc et les commits
   (détails du serveur dans un fichier privé, hors du dépôt).
+- Ne jamais pousser la branche locale `historique-prive` (pousser `main` seulement).
 - Petits commits, un sujet par commit.
 - Tests sur la logique métier (stats, import des gares, analyse des mails avec de vrais exemples anonymisés).
 - Ne jamais supprimer de données en base sans me demander.
