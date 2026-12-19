@@ -20,6 +20,9 @@ export const FAMILY_COLORS: Record<string, string> = {
   bus: "#b8e07a",
 };
 
+/** Visited countries and regions: the green of a firefly at rest, under the trips. */
+export const TERRITORY_COLOR = "#8fd694";
+
 export const FAMILY_LABELS: Record<string, string> = {
   high_speed: "Grande vitesse",
   regional: "Régional",

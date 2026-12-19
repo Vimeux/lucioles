@@ -12,6 +12,7 @@ import {
   formatPrice,
   formatPricePerKm,
 } from "../format";
+import { territoriesSection } from "./territories";
 import { FAMILY_COLORS, FAMILY_LABELS } from "../map/style";
 
 const EARTH_KM = 40_075;
@@ -20,10 +21,10 @@ const MONTH_INITIALS = ["J", "F", "M", "A", "M", "J", "J", "A", "S", "O", "N", "
 let year: number | undefined; // kept between visits
 
 export async function statsView(root: HTMLElement): Promise<void> {
-  let stats = await api.stats({ year });
+  let [stats, territories] = await Promise.all([api.stats({ year }), api.territories(year)]);
   if (year !== undefined && !stats.years.includes(year)) {
     year = undefined;
-    stats = await api.stats({});
+    [stats, territories] = await Promise.all([api.stats({}), api.territories()]);
   }
 
   const reload = async (next: number | undefined): Promise<void> => {
@@ -57,7 +58,7 @@ export async function statsView(root: HTMLElement): Promise<void> {
   });
   header.append(select);
 
-  root.replaceChildren(header, figures(stats), families(stats), periods(stats, reload));
+  root.replaceChildren(header, figures(stats), families(stats), periods(stats, reload), territoriesSection(territories, stats.estimated_distances > 0));
 }
 
 function plural(n: number, one: string, many: string): string {

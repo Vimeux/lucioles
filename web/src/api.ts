@@ -168,6 +168,23 @@ export interface Stats {
   years: number[];
 }
 
+/** A country or a region: visited (got on or off there) or only crossed. */
+export interface Territory {
+  kind: "country" | "region";
+  code: string;
+  country: string;
+  name: string;
+  visited: boolean;
+  distance_km: number;
+  trips: number;
+}
+
+export interface Territories {
+  countries: Territory[];
+  regions: Territory[];
+  french_regions: number;
+}
+
 export interface Status {
   version: string;
   postgis: string;
@@ -219,6 +236,8 @@ export const api = {
     if (filter.mode) params.set("mode", filter.mode);
     return request<Stats>("GET", `/stats?${params}`);
   },
+  territories: (year?: number) =>
+    request<Territories>("GET", `/territories${year === undefined ? "" : `?year=${year}`}`),
   searchStations: (q: string) =>
     request<Station[]>("GET", `/stations?q=${encodeURIComponent(q)}&limit=8`),
   station: (id: number) => request<Station>("GET", `/stations/${id}`),

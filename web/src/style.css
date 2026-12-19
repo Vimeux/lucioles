@@ -645,6 +645,59 @@ details.more summary {
   margin: 1rem 0;
 }
 
+/* --- Countries and regions --- */
+.territory-list {
+  --family: #8fd694;
+}
+
+.territory-list li.crossed {
+  opacity: 0.6;
+}
+
+.territories ul + h2 {
+  margin-top: 1.5rem;
+}
+
+.region-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin: 0.75rem 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.85rem;
+}
+
+.region-chips li {
+  padding: 0.25rem 0.7rem;
+  border: 1px solid rgba(143, 214, 148, 0.6);
+  border-radius: 999px;
+  background: rgba(143, 214, 148, 0.14);
+}
+
+.region-chips li.crossed {
+  border-style: dashed;
+  border-color: var(--line);
+  background: none;
+  color: var(--muted);
+}
+
+.stats-section details {
+  margin-top: 1rem;
+}
+
+.stats-section details summary {
+  min-height: var(--tap);
+  display: flex;
+  align-items: center;
+  color: var(--muted);
+  cursor: pointer;
+}
+
+.legend .dot.square {
+  border-radius: 3px;
+}
+
 /* --- Trips to validate --- */
 .imports-banner {
   width: 100%;
@@ -1314,4 +1367,14 @@ dialog.viewer[open] {
 .strip .meta {
   color: var(--muted);
   font-size: 0.85rem;
+}
+
+/* Text for screen readers only. */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }

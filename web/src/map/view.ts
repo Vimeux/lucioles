@@ -15,9 +15,9 @@ import {
 import "maplibre-gl/dist/maplibre-gl.css";
 import workerUrl from "maplibre-gl/dist/maplibre-gl-worker.mjs?url";
 
-import { h } from "../dom";
-import { formatDate } from "../format";
-import { baseStyle, FAMILY_COLORS, FAMILY_LABELS } from "./style";
+import { h, toast } from "../dom";
+import { flag, formatDate } from "../format";
+import { baseStyle, FAMILY_COLORS, FAMILY_LABELS, TERRITORY_COLOR } from "./style";
 
 setWorkerUrl(workerUrl);
 
@@ -45,6 +45,14 @@ interface StationProps {
 }
 
 type Feature<P> = GeoJSON.Feature<GeoJSON.Geometry, P>;
+
+interface TerritoryProps {
+  name: string;
+  country: string;
+  /** Trips that stopped there, or only crossed it. */
+  visited_by: number[];
+  crossed_by: number[];
+}
 
 interface MapData {
   trips: GeoJSON.FeatureCollection<GeoJSON.LineString, TripProps>;
@@ -79,6 +87,8 @@ let container: HTMLElement | null = null;
 let ready: Promise<void> | null = null;
 let layersReady = false;
 let data: MapData | null = null;
+let territories: GeoJSON.FeatureCollection<GeoJSON.Geometry, TerritoryProps> | null = null;
+let showTerritories = false;
 let animated = false;
 let twinkleFrame = 0;
 let animationFrame = 0;
@@ -110,6 +120,28 @@ function createMap(): Promise<void> {
       m.addSource("trips", { type: "geojson", data: EMPTY });
       m.addSource("flash", { type: "geojson", data: EMPTY });
       m.addSource("stations", { type: "geojson", data: EMPTY });
+
+      // Visited regions glow under the trips; regions only crossed stay pale.
+      m.addSource("territories", { type: "geojson", data: EMPTY });
+      const lit = (visited: number, crossed: number): ExpressionSpecification => [
+        "case",
+        ["get", "visited"],
+        visited,
+        crossed,
+      ];
+      m.addLayer({
+        id: "territories-fill",
+        type: "fill",
+        source: "territories",
+        paint: { "fill-color": TERRITORY_COLOR, "fill-opacity": lit(0.32, 0.09) },
+      });
+      m.addLayer({
+        id: "territories-line",
+        type: "line",
+        source: "territories",
+        layout: { "line-join": "round" },
+        paint: { "line-color": TERRITORY_COLOR, "line-width": 0.8, "line-opacity": lit(0.55, 0.2) },
+      });
 
       // Halo under the line, then the bright core.
       m.addLayer({
@@ -207,7 +239,10 @@ function showPopup(x: number, y: number, lngLat: LngLat): void {
   const stations = query(["stations-dot", "stations-glow-0", "stations-glow-1", "stations-glow-2"]);
   const trips = stations.length > 0 ? [] : query(["trips-core", "trips-halo"]);
   popup?.remove();
-  if (stations.length === 0 && trips.length === 0) return;
+  const region = showTerritories
+    ? map.queryRenderedFeatures([x, y], { layers: ["territories-fill"] })[0]?.properties
+    : undefined;
+  if (stations.length === 0 && trips.length === 0 && !region) return;
 
   const content = h("div", { class: "map-popup" });
   if (stations.length > 0) {
@@ -219,6 +254,11 @@ function showPopup(x: number, y: number, lngLat: LngLat): void {
         { class: "meta" },
         `${s.visits} passage${s.visits > 1 ? "s" : ""} · depuis le ${formatDate(s.first_date)}`,
       ),
+    );
+  } else if (trips.length === 0 && region) {
+    content.append(
+      h("strong", {}, `${region.name} ${flag(String(region.country))}`.trim()),
+      h("span", { class: "meta" }, region.visited ? "Visité" : "Seulement traversé"),
     );
   } else {
     const seen = new Set<number>();
@@ -301,6 +341,27 @@ function setSource(id: string, features: GeoJSON.Feature[]): void {
   (map?.getSource(id) as GeoJSONSource | undefined)?.setData({ type: "FeatureCollection", features });
 }
 
+/** Regions touched by the trips currently shown. */
+function drawTerritories(trips: Feature<TripProps>[]): void {
+  if (!showTerritories || !territories) return setSource("territories", []);
+  const ids = new Set(trips.map((t) => t.properties.id));
+  setSource(
+    "territories",
+    territories.features.flatMap((f) => {
+      const visited = f.properties.visited_by.some((id) => ids.has(id));
+      if (!visited && !f.properties.crossed_by.some((id) => ids.has(id))) return [];
+      const { name, country } = f.properties;
+      return [{ ...f, properties: { name, country, visited } }];
+    }),
+  );
+}
+
+async function loadTerritories(): Promise<void> {
+  const response = await fetch("/api/territories/map");
+  if (!response.ok) throw new Error(`HTTP ${response.status}`);
+  territories = (await response.json()) as typeof territories;
+}
+
 function showAll(): void {
   cancelAnimationFrame(animationFrame);
   popup?.remove();
@@ -308,6 +369,7 @@ function showAll(): void {
   setSource("trips", trips);
   setSource("stations", stationsOf(trips));
   setSource("flash", []);
+  drawTerritories(trips);
 }
 
 // --- Signature effect: trips light up one by one, in chronological order ---
@@ -325,6 +387,7 @@ function lightUp(): void {
   let lit = 0;
   setSource("trips", []);
   setSource("stations", []);
+  drawTerritories([]);
 
   const frame = (now: number): void => {
     if (!map) return;
@@ -335,6 +398,7 @@ function lightUp(): void {
       const shown = trips.slice(0, lit);
       setSource("trips", shown);
       setSource("stations", stationsOf(shown));
+      drawTerritories(shown);
       setSource("flash", [trips[lit - 1]]);
     }
     // The flash fades over 700 ms after each new trip.
@@ -381,6 +445,8 @@ export async function mapView(root: HTMLElement): Promise<void> {
   const response = await fetch("/api/map");
   if (!response.ok) throw new Error(`HTTP ${response.status}`);
   data = (await response.json()) as MapData;
+  territories = null; // trips may have changed
+  if (showTerritories) await loadTerritories();
 
   const years = [...new Set(data.trips.features.map((f) => f.properties.date.slice(0, 4)))].reverse();
   if (filters.year && !years.includes(filters.year)) filters.year = "";
@@ -420,6 +486,30 @@ export async function mapView(root: HTMLElement): Promise<void> {
     });
     legend.append(button);
   }
+
+  const territoryButton = h(
+    "button",
+    {
+      type: "button",
+      "aria-pressed": showTerritories ? "true" : "false",
+      style: `--family:${TERRITORY_COLOR}`,
+    },
+    h("span", { class: "dot square", "aria-hidden": "true" }),
+    "Territoires",
+  );
+  territoryButton.addEventListener("click", async () => {
+    showTerritories = !showTerritories;
+    territoryButton.setAttribute("aria-pressed", showTerritories ? "true" : "false");
+    try {
+      if (showTerritories && !territories) await loadTerritories();
+    } catch {
+      showTerritories = false;
+      territoryButton.setAttribute("aria-pressed", "false");
+      toast("Territoires indisponibles pour l'instant.");
+    }
+    showAll();
+  });
+  if (data.trips.features.length > 0) legend.append(territoryButton);
 
   const replay = h(
     "button",
