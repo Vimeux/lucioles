@@ -23,6 +23,7 @@ async function render(): Promise<void> {
   }
   previous = route.name;
   document.body.classList.toggle("on-map", route.name === "map");
+  document.body.classList.toggle("on-recap", route.name === "recap");
   for (const link of nav.querySelectorAll<HTMLAnchorElement>("a")) {
     const active =
       link.dataset.route === route.name ||
@@ -65,6 +66,11 @@ async function render(): Promise<void> {
       case "journey":
         await journeyView(view, route.id as number);
         break;
+      case "recap": {
+        const { recapView } = await import("./views/recap");
+        await recapView(view, route.id as number);
+        break;
+      }
       case "badges":
         await badgesView(view);
         break;

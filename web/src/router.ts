@@ -1,7 +1,8 @@
-// Hash router: #/ (map), #/journal, #/a-valider, #/nouveau, #/trajet/12, #/voyages, #/voyage/3, #/stats, #/badges.
+// Hash router: #/ (map), #/journal, #/a-valider, #/nouveau, #/trajet/12, #/voyages, #/voyage/3, #/stats, #/badges,
+// #/recap/2026.
 
 export interface Route {
-  name: "map" | "journal" | "imports" | "new" | "trip" | "journeys" | "journey" | "stats" | "badges";
+  name: "map" | "journal" | "imports" | "new" | "trip" | "journeys" | "journey" | "stats" | "badges" | "recap";
   id?: number;
   params: URLSearchParams;
 }
@@ -24,6 +25,8 @@ export function currentRoute(): Route {
       return { name: "journeys", params };
     case "voyage":
       return id ? { name: "journey", id, params } : { name: "journeys", params };
+    case "recap":
+      return id ? { name: "recap", id, params } : { name: "stats", params };
     case "badges":
       return { name: "badges", params };
     case "stats":

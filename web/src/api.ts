@@ -198,6 +198,34 @@ export interface Badge {
   fresh: boolean;
 }
 
+/** A trip that stands out in a year. */
+export interface Highlight {
+  id: number;
+  from_name: string;
+  from_country: string | null;
+  to_name: string;
+  to_country: string | null;
+  departure_date: string;
+  distance_km: number | null;
+  distance_estimated: boolean;
+  duration_minutes: number | null;
+}
+
+export interface Recap {
+  year: number;
+  /** The year is not over yet. */
+  ongoing: boolean;
+  stats: Stats;
+  previous_km: number | null;
+  countries: { code: string; name: string; first_time: boolean }[];
+  regions: number;
+  farthest: Highlight | null;
+  longest: Highlight | null;
+  station: { name: string; country: string | null; visits: number } | null;
+  line: { a: string; b: string; trips: number } | null;
+  badges: Badge[];
+}
+
 export interface Status {
   version: string;
   postgis: string;
@@ -249,6 +277,7 @@ export const api = {
     if (filter.mode) params.set("mode", filter.mode);
     return request<Stats>("GET", `/stats?${params}`);
   },
+  recap: (year: number) => request<Recap>("GET", `/recaps/${year}`),
   badges: () => request<Badge[]>("GET", "/badges"),
   badgesSeen: () => request<void>("POST", "/badges/seen"),
   territories: (year?: number) =>

@@ -774,6 +774,202 @@ details.more summary {
   font-weight: 400;
 }
 
+.recap-years {
+  flex-wrap: wrap;
+}
+
+.recap-years .chip {
+  display: inline-flex;
+  align-items: center;
+  color: var(--text);
+  text-decoration: none;
+}
+
+/* --- Yearly recap: one full screen per figure --- */
+.on-recap nav.tabs {
+  display: none;
+}
+
+.recap {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scroll-snap-type: y mandatory;
+  scrollbar-width: none;
+}
+
+.recap::-webkit-scrollbar {
+  display: none;
+}
+
+.recap:focus {
+  outline: none;
+}
+
+.recap-close {
+  position: fixed;
+  top: calc(env(safe-area-inset-top) + 0.75rem);
+  right: 0.75rem;
+  z-index: 22;
+  width: var(--tap);
+  padding: 0;
+}
+
+.recap-progress {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 22;
+  height: 3px;
+  background: var(--firefly);
+  box-shadow: 0 0 10px var(--glow);
+  transform: scaleX(0);
+  transform-origin: left;
+}
+
+.slide {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.9rem;
+  min-height: 100dvh;
+  padding: calc(env(safe-area-inset-top) + 4.5rem) 1.5rem calc(env(safe-area-inset-bottom) + 3rem);
+  scroll-snap-align: start;
+  scroll-snap-stop: always;
+  text-align: center;
+}
+
+.slide > * {
+  max-width: 34rem;
+  margin: 0;
+}
+
+.slide .kicker {
+  font-size: 1.05rem;
+  color: var(--muted);
+}
+
+.slide .huge {
+  font-size: clamp(3rem, 17vw, 7rem);
+  font-weight: 750;
+  line-height: 1;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+  color: var(--firefly);
+  text-shadow: 0 0 22px var(--glow), 0 0 60px rgba(255, 179, 71, 0.25);
+}
+
+.slide .big {
+  font-size: clamp(1.5rem, 7.5vw, 2.6rem);
+  font-weight: 700;
+  line-height: 1.2;
+  text-wrap: balance;
+}
+
+.slide .aside {
+  color: var(--muted);
+  text-wrap: balance;
+}
+
+.slide .scroll-hint {
+  position: absolute;
+  bottom: calc(env(safe-area-inset-bottom) + 1.5rem);
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+/* Everything rises gently when the slide comes into view. */
+.slide .rise {
+  opacity: 0;
+  transform: translateY(18px);
+  transition: opacity 0.7s ease, transform 0.7s ease;
+  transition-delay: calc(var(--rank, 0) * 140ms);
+}
+
+.slide.seen .rise {
+  opacity: 1;
+  transform: none;
+}
+
+.slide.map-slide {
+  justify-content: flex-end;
+}
+
+.map-slide canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+}
+
+.map-slide > :not(canvas) {
+  position: relative;
+  text-shadow: 0 0 12px var(--night-deep), 0 0 4px var(--night-deep);
+}
+
+.country-flags {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.6rem 1.1rem;
+  padding: 0;
+  list-style: none;
+}
+
+.country-flags li {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+}
+
+.country-flags .flag {
+  font-size: 1.6rem;
+}
+
+.country-flags .first {
+  font-size: 0.75rem;
+  color: var(--amber);
+}
+
+.slide .badge-grid {
+  width: 100%;
+  grid-template-columns: repeat(auto-fit, minmax(95px, 1fr));
+}
+
+.slide .badge {
+  padding: 0.5rem 0.4rem 0.8rem;
+  font-size: 0.85rem;
+}
+
+.slide .family-bars {
+  width: 100%;
+  text-align: left;
+}
+
+.slide .actions {
+  display: grid;
+  gap: 0.75rem;
+  width: min(100%, 20rem);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .recap {
+    scroll-snap-type: none;
+  }
+
+  .slide .rise {
+    opacity: 1;
+    transform: none;
+    transition: none;
+  }
+}
+
 /* --- Countries and regions --- */
 .territory-list {
   --family: #8fd694;

@@ -59,7 +59,25 @@ export async function statsView(root: HTMLElement): Promise<void> {
   });
   header.append(select);
 
-  root.replaceChildren(header, badgesLink(), figures(stats), families(stats), periods(stats, reload), territoriesSection(territories, stats.estimated_distances > 0));
+  root.replaceChildren(header, badgesLink(), recapLinks(stats), figures(stats), families(stats), periods(stats, reload), territoriesSection(territories, stats.estimated_distances > 0));
+}
+
+/** The chosen year, or every year. */
+function recapLinks(s: Stats): HTMLElement {
+  if (year !== undefined) {
+    return h(
+      "a",
+      { class: "card-link", href: `#/recap/${year}` },
+      h("span", {}, `✦ Récap ${year}`),
+      h("span", { class: "detail" }, "Ton année en lucioles"),
+    );
+  }
+  return h(
+    "div",
+    { class: "card-link recap-years" },
+    h("span", {}, "✦ Récaps"),
+    h("span", { class: "chips" }, ...s.years.map((y) => h("a", { class: "chip", href: `#/recap/${y}` }, String(y)))),
+  );
 }
 
 function plural(n: number, one: string, many: string): string {
