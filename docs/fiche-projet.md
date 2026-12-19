@@ -114,9 +114,11 @@ Le trajet est l’unité de base : un voyage regroupe un ou plusieurs trajets, e
 | trajets | id, voyage\_id, gare\_depart\_id, gare\_arrivee\_id, depart\_le, arrivee\_le, mode (train ou car), type (TGV, TER, Ouigo, nuit…), operateur, numero, prix\_centimes, distance\_km, trace (ligne PostGIS), trace\_source (ligne droite, calculé, Transitous), note | Un tronçon parcouru entre deux gares |
 | photos | id, trajet\_id, chemin\_fichier, legende, prise\_le | Photos compressées, stockées sur le disque du serveur |
 | imports | id, source, identifiant\_mail et rang du trajet, trajet proposé, doute à vérifier, statut, trajet\_id | File d’attente : évite d’importer deux fois le même billet, rien n’entre dans le journal sans validation |
-| badges | id, code, debloque\_le | Badges débloqués ; les règles vivent dans le code |
+| badges | id, code, debloque\_le | Badges déjà vus ; les règles vivent dans le code, recalculées à partir des trajets |
+| territoires | id, type (pays ou région), code, nom, pays, contour (PostGIS) | Contours des pays et régions |
+| trajets\_territoires | trajet\_id, territoire\_id, visité ou traversé, part du trajet | Zones de chaque trajet |
 
-Les prix sont stockés en centimes et les dates en heure locale avec leur fuseau, pour éviter les surprises entre pays. Une table territoires (pays et régions avec leurs contours) permet à PostGIS de croiser chaque tracé avec les frontières.
+Les prix sont stockés en centimes et les dates en heure locale avec leur fuseau, pour éviter les surprises entre pays. Les territoires permettent à PostGIS de croiser chaque tracé avec les frontières.
 
 ## Feuille de route
 

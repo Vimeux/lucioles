@@ -30,6 +30,7 @@ La recherche par numéro demande `TRANSITOUS_USER_AGENT`, avec un contact, dans 
 ## Données
 
 - Gares : [base open data de Trainline](https://github.com/trainline-eu/stations), licence ODbL.
+- Contours des pays et régions : [Natural Earth](https://www.naturalearthdata.com/), domaine public.
 - Horaires et tracés : [Transitous et ses sources](https://transitous.org/sources/).
 - Carte : [OpenFreeMap](https://openfreemap.org), © [OpenMapTiles](https://openmaptiles.org),
   © [contributeurs OpenStreetMap](https://www.openstreetmap.org/copyright).

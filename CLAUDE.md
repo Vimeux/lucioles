@@ -74,8 +74,11 @@ Toutes les stats se calculent à partir des trajets.
   proposal (jsonb, champs de `TripInput`), journey_title, warning, trip_id
 - `transitous_cache` : key, payload (jsonb), fetched_at — départs d'une gare (gardés un jour), circulations et
   tracés par liaison et famille (gardés ; recherche sans résultat : 7 jours)
-- `badges` : id, code (unique), unlocked_at — les règles des badges vivent dans le code
-- `territories` : id, kind (`country` | `region`), code, name, geom `geography(MultiPolygon, 4326)`
+- `badges` : badges déjà vus (code unique, date) ; les règles vivent dans `services/badges.rs` et sont toujours recalculées à partir des trajets
+- `territories` : id, kind (`country` | `region`), code, name, country, geom `geography(MultiPolygon, 4326)` ; chargée au démarrage
+  depuis `src/data/territories.json` quand sa version change (`data_versions`)
+- `trip_territories` : trip_id, territory_id, visited (monté ou descendu dans la zone) ou seulement traversée, share (part du trajet).
+  Recalculée quand un trajet change (`trips.territories_ready`, remis à faux par un déclencheur)
 
 Règles :
 - Heures saisies = heures locales de la gare concernée, converties par PostgreSQL (`AT TIME ZONE`, Europe/Paris par défaut).
@@ -88,6 +91,9 @@ Règles :
 - Photos : fichiers dans `PHOTOS_DIR`, nommés par le serveur (`<id>-<horodatage>.jpg` et `-thumb.jpg`), jamais réutilisés
   (cache navigateur permanent). Pas d'original conservé. Supprimer un trajet supprime ses photos.
 - Dates en `timestamptz`. Afficher dans le fuseau de la gare concernée.
+- Territoires : seuls les pays et régions visités comptent pour les badges et les totaux ; une zone traversée est affichée plus pâle.
+  Sans vrai tracé, un trajet ne compte que ses zones de départ et d'arrivée.
+- Images à partager (`web/src/night/`) : dessinées sur le téléphone, **jamais de prix**, rien n'est publié par l'app.
 - Index GiST sur toutes les colonnes géométriques.
 - Un vrai tracé est gardé tant que gares et mode ne changent pas, ni le numéro (`transitous`, la circulation exacte)
   ou le type (autres sources).
@@ -106,6 +112,8 @@ Règles :
   des trajets récents. Règles : User-Agent identifiable avec un contact, appels rares,
   résultats mis en cache en base, jamais d'appel en boucle. Ne connaît surtout que les horaires actuels :
   la saisie manuelle reste toujours possible.
+- **Contours des pays et régions** : Natural Earth (domaine public), simplifiés par `dev/territories.py` (PostGIS de dev) dans
+  `src/data/territories.json`, embarqué dans l'application.
 - **OpenRailRouting** : en réserve, non utilisé (Transitous suffit à l'étape 7). Calcul des tracés sur les voies. Lancé à la demande, les tracés
   sont stockés en base pour pouvoir arrêter le moteur. Le serveur n'a que 8 Go de RAM :
   commencer par la France et les pays visités, ne pas tenter toute l'Europe d'un coup.
@@ -174,7 +182,12 @@ TRANSITOUS_USER_AGENT=Lucioles/0.1 (+contact)
 8. ✅ **Import des mails** (terminé le 2026-12-19) : `import-proposals` (`services/imports.rs`) met les trajets lus dans les mails
    en attente, écran « À valider » (valider, corriger, ignorer, doublons et doutes signalés), `GET /api/imports`.
    Rien n'entre dans le journal sans validation ; un trajet validé ou ignoré n'est jamais reproposé.
-9. **Côté ludique** ← prochaine étape : badges, pays et régions visités (PostGIS), récap annuel, images à partager.
+9. ✅ **Côté ludique** (terminé le 2026-12-19) : pays et régions visités ou traversés (`services/territories.rs`, bouton
+   « Territoires » de la carte, liste dans les stats), 22 badges (`services/badges.rs`, écran Badges), récap annuel
+   (`GET /api/recaps/{année}`, `web/src/views/recap.ts`), images à partager en format story ou carré
+   (carte, trajet, récap : `web/src/night/`).
+
+Les neuf étapes sont terminées : la suite se décide au cas par cas.
 
 ## Façon de travailler
 
