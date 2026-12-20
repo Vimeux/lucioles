@@ -23,6 +23,8 @@ struct TripRow {
     from_name: String,
     to_name: String,
     pair_count: i64,
+    distance_km: f64,
+    distance_estimated: bool,
     geometry: String,
 }
 
@@ -53,6 +55,9 @@ pub async fn map_data(pool: &PgPool) -> AppResult<Value> {
                 count(*) OVER (PARTITION BY least(tr.from_station_id, tr.to_station_id),
                                             greatest(tr.from_station_id, tr.to_station_id))
                     AS pair_count,
+                coalesce(tr.distance_km, 0) AS distance_km,
+                (tr.track_source = 'straight' AND tr.distance_manual_km IS NULL)
+                    AS distance_estimated,
                 ST_AsGeoJSON(CASE WHEN tr.track_source = 'straight'
                     THEN ST_Segmentize(tr.track, $1)
                     ELSE ST_Simplify(tr.track::geometry, $2)::geography END, 4) AS geometry
@@ -103,6 +108,8 @@ pub async fn map_data(pool: &PgPool) -> AppResult<Value> {
                     "from": t.from_name,
                     "to": t.to_name,
                     "pair_count": t.pair_count,
+                    "km": t.distance_km,
+                    "km_estimated": t.distance_estimated,
                 },
             }))
         })
@@ -210,6 +217,8 @@ mod tests {
             "Paris-Marseille counted in both directions"
         );
         assert_eq!(trips[2]["properties"]["family"], "night");
+        assert!(trips[0]["properties"]["km"].as_f64().expect("km") > 600.0);
+        assert_eq!(trips[0]["properties"]["km_estimated"], true);
         // ~660 km cut every 50 km: more than two points.
         let points = trips[0]["geometry"]["coordinates"]
             .as_array()

@@ -198,16 +198,17 @@ const TRIP_SELECT: &str = "
 /// All trips, most recent first (a personal log holds a few hundred trips at most).
 pub async fn list_trips(pool: &PgPool) -> AppResult<Vec<Trip>> {
     let sql = format!("{TRIP_SELECT} ORDER BY tr.departed_at DESC, tr.id DESC");
-    Ok(sqlx::query_as(AssertSqlSafe(sql)).fetch_all(pool).await?)
+    let trips: Vec<Trip> = sqlx::query_as(AssertSqlSafe(sql)).fetch_all(pool).await?;
+    Ok(trips.into_iter().map(Trip::with_family).collect())
 }
 
 pub async fn get_trip(pool: &PgPool, id: i64) -> AppResult<Trip> {
     let sql = format!("{TRIP_SELECT} WHERE tr.id = $1");
-    sqlx::query_as(AssertSqlSafe(sql))
+    let trip: Option<Trip> = sqlx::query_as(AssertSqlSafe(sql))
         .bind(id)
         .fetch_optional(pool)
-        .await?
-        .ok_or(AppError::NotFound)
+        .await?;
+    trip.map(Trip::with_family).ok_or(AppError::NotFound)
 }
 
 /// Creates (id = None) or updates a trip. The track is the one of the run found by number, if any,

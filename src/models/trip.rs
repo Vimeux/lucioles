@@ -1,5 +1,6 @@
 //! Trips (one leg between two stations) and journeys (groups of trips).
 
+use crate::models::family::{family, Family};
 use chrono::{NaiveDate, NaiveTime};
 use serde::{Deserialize, Serialize};
 
@@ -63,6 +64,16 @@ pub struct Trip {
     pub photo_count: i64,
     /// File name of the first photo.
     pub cover_photo: Option<String>,
+    /// Colour family, worked out from the mode and the train type.
+    #[sqlx(skip)]
+    pub family: Option<Family>,
+}
+
+impl Trip {
+    pub fn with_family(mut self) -> Self {
+        self.family = Some(family(&self.mode, self.train_type.as_deref()));
+        self
+    }
 }
 
 #[derive(Debug, Clone, Deserialize)]
