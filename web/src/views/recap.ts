@@ -2,6 +2,8 @@
 
 import { api, type Highlight, type Recap } from "../api";
 import { h } from "../dom";
+import { icon } from "../icons";
+import { medallion } from "../badgeArt";
 import { flag, formatDate, formatDistance, formatDuration, formatLongDuration, formatMonth, formatNumber, formatPrice } from "../format";
 import { FAMILY_COLORS, FAMILY_LABELS } from "../map/style";
 import { recapContent } from "../night/shareContents";
@@ -267,7 +269,7 @@ function slides(recap: Recap, night: NightData): Slide[] {
           "ul",
           { class: "badge-grid" },
           ...recap.badges.map((b) =>
-            h("li", {}, h("div", { class: "badge lit" }, h("span", { class: "light", "aria-hidden": "true" }), h("span", { class: "title" }, b.title))),
+            h("li", {}, h("div", { class: "badge lit" }, medallion(b.code), h("span", { class: "title" }, b.title))),
           ),
         ),
       ),
@@ -312,6 +314,6 @@ export async function recapView(root: HTMLElement, year: number): Promise<void> 
     { root: scroller, threshold: 0.45 },
   );
   for (const s of all) observer.observe(s.element);
-  root.replaceChildren(progress, h("a", { class: "button recap-close", href: "#/stats", "aria-label": "Fermer" }, "✕"), scroller);
+  root.replaceChildren(progress, h("a", { class: "button recap-close", href: "#/stats", "aria-label": "Fermer" }, icon("close")), scroller);
   window.setTimeout(() => scroller.focus({ preventScroll: true }), 0);
 }

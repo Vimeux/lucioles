@@ -132,6 +132,10 @@ Identité « Lucioles » : une nuit, et des lucioles qui s'allument là où on e
 - Effet signature : au chargement, les trajets s'allument un par un dans l'ordre chronologique.
 - Stats en gros chiffres, typographie sobre et lisible.
 - Mobile d'abord : la saisie d'un trajet doit tenir en quelques gestes sur iPhone.
+- Icônes : un seul jeu dessiné au trait (`web/src/icons.ts`), jamais d'emoji ni de caractère en guise d'icône (sauf les drapeaux).
+  Badges : un médaillon par code (`web/src/badgeArt.ts`) ; une nouvelle règle dans `services/badges.rs` demande son dessin.
+- Carte sur téléphone : outils à portée du pouce, compteur de kilomètres qui monte pendant l'allumage, traits plus fins de loin.
+- Journal : trajets groupés par voyage (par mois sans voyage), prix alignés à droite.
 
 ## Commandes
 
