@@ -2,6 +2,7 @@
 
 import { api, type Station } from "./api";
 import { h } from "./dom";
+import { icon } from "./icons";
 import { flag } from "./format";
 import { openStopDialog } from "./stopDialog";
 
@@ -35,7 +36,7 @@ export function stationPicker(label: string, onChange: () => void = () => {}): S
     "aria-autocomplete": "list",
   });
   const list = h("ul", { id: `${id}-list`, class: "suggestions", role: "listbox", hidden: true });
-  const clear = h("button", { type: "button", class: "clear", "aria-label": "Effacer", hidden: true }, "×");
+  const clear = h("button", { type: "button", class: "clear", "aria-label": "Effacer", hidden: true }, icon("close"));
   const element = h(
     "div",
     { class: "field station-field" },
@@ -80,7 +81,7 @@ export function stationPicker(label: string, onChange: () => void = () => {}): S
       });
       list.append(option);
     });
-    const missing = h("li", { class: "missing" }, "＋ Arrêt absent de la liste…");
+    const missing = h("li", { class: "missing" }, "Arrêt absent de la liste…");
     missing.addEventListener("pointerdown", (event) => {
       event.preventDefault();
       close();

@@ -2,6 +2,7 @@
 
 import { api, ApiError, photoUrl, thumbUrl, type Photo } from "../api";
 import { errorBox, h } from "../dom";
+import { icon } from "../icons";
 import { formatDate } from "../format";
 import { preparePhoto, type PreparedPhoto } from "../photoPrepare";
 
@@ -53,7 +54,7 @@ export async function tripPhotos(
     hidden: true,
     "aria-label": "Choisir des photos",
   });
-  const add = h("button", { type: "button", onclick: () => input.click() }, "＋ Ajouter des photos");
+  const add = h("button", { type: "button", onclick: () => input.click() }, icon("plus"), "Ajouter des photos");
 
   const refresh = (): void => {
     gallery.replaceChildren(
@@ -148,7 +149,7 @@ function viewer(initial: Photo[], start: number, onChange: (list: Photo[]) => vo
   const counter = h("span", { class: "counter", "aria-live": "polite" });
   const message = h("p", { class: "viewer-message", role: "alert", hidden: true });
   const strip = h("div", { class: "strip", tabindex: 0, "aria-label": "Photos" });
-  const close = h("button", { type: "button", "aria-label": "Fermer", onclick: () => dialog.close() }, "✕");
+  const close = h("button", { type: "button", "aria-label": "Fermer", onclick: () => dialog.close() }, icon("close"));
   const remove = h("button", { type: "button", class: "danger", onclick: () => void deleteCurrent() }, "Supprimer");
   const dialog = h(
     "dialog",

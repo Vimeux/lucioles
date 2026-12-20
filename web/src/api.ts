@@ -42,6 +42,7 @@ export interface Trip {
   note: string | null;
   photo_count: number;
   cover_photo: string | null;
+  family: string;
 }
 
 export interface Photo {

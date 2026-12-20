@@ -52,7 +52,7 @@ export async function importsView(root: HTMLElement): Promise<void> {
     const kind = [trip.train_type ?? (trip.mode === "bus" ? "Car" : "Train"), trip.number].filter(Boolean).join(" ");
     const element = h(
       "article",
-      { class: `trip-card import-card mode-${trip.mode}` },
+      { class: "import-card" },
       h("span", { class: "day" }, formatDate(trip.departure_date)),
       h(
         "span",

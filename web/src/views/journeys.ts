@@ -2,10 +2,11 @@
 
 import { api, ApiError, type Journey } from "../api";
 import { errorBox, h, toast } from "../dom";
+import { icon } from "../icons";
 import { formatDate, formatDistance, formatPrice } from "../format";
 import { go } from "../router";
 import { journeyPhotos } from "./photos";
-import { tripCard } from "./tripCard";
+import { tripRows } from "./tripCard";
 
 function journeyMeta(j: Journey): string {
   return [
@@ -109,7 +110,7 @@ export async function journeyView(root: HTMLElement, id: number): Promise<void> 
     h(
       "header",
       { class: "page-header" },
-      h("a", { class: "back", href: "#/voyages" }, "‹ Voyages"),
+      h("a", { class: "back", href: "#/voyages" }, icon("back"), "Voyages"),
       h("h1", {}, journey.title),
       h("p", { class: "meta" }, journeyMeta(journey)),
     ),
@@ -117,8 +118,8 @@ export async function journeyView(root: HTMLElement, id: number): Promise<void> 
     h(
       "div",
       { class: "trip-list" },
-      ...own.map((t) => tripCard(t, false)),
-      h("a", { class: "button", href: `#/nouveau?voyage=${id}` }, "＋ Ajouter un trajet à ce voyage"),
+      own.length > 0 && tripRows(own),
+      h("a", { class: "button", href: `#/nouveau?voyage=${id}` }, icon("plus"), "Ajouter un trajet à ce voyage"),
     ),
     gallery,
     form,

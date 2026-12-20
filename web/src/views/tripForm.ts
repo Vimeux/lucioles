@@ -2,6 +2,7 @@
 
 import { api, ApiError, type Journey, type Mode, type Trip, type TripInput } from "../api";
 import { errorBox, h, toast } from "../dom";
+import { icon } from "../icons";
 import { formatDistance, formatDuration, parseDistance, parsePrice, priceInput, todayIso } from "../format";
 import { go } from "../router";
 import { stationPicker } from "../stationPicker";
@@ -62,7 +63,7 @@ export async function tripFormView(
   const swap = h(
     "button",
     { type: "button", class: "swap", "aria-label": "Inverser départ et arrivée" },
-    "⇅",
+    icon("swap"),
   );
   swap.addEventListener("click", () => {
     const a = from.get();
@@ -110,7 +111,7 @@ export async function tripFormView(
     { id: "journey" },
     h("option", { value: "" }, "Aucun"),
     ...journeys.map((j: Journey) => h("option", { value: String(j.id) }, j.title)),
-    h("option", { value: NEW_JOURNEY }, "＋ Nouveau voyage…"),
+    h("option", { value: NEW_JOURNEY }, "Nouveau voyage…"),
   );
   const journeyTitle = h("input", {
     id: "journey-title",
@@ -173,7 +174,8 @@ export async function tripFormView(
               renderMode();
             },
           },
-          value === "train" ? "🚆 Train" : "🚌 Car",
+          icon(value),
+          value === "train" ? "Train" : "Car",
         ),
       ),
     );

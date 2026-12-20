@@ -1,6 +1,7 @@
 import { ApiError } from "./api";
 import { errorBox, h } from "./dom";
 import { startFireflies } from "./fireflies";
+import { fillIcons } from "./icons";
 import { currentRoute, type Route } from "./router";
 import { badgesView } from "./views/badges";
 import { importsView } from "./views/imports";
@@ -11,6 +12,7 @@ import { tripFormView } from "./views/tripForm";
 
 const root = document.getElementById("app") as HTMLElement;
 const nav = document.querySelector("nav.tabs") as HTMLElement;
+fillIcons(nav);
 let renderId = 0;
 let previous: Route["name"] | null = null;
 

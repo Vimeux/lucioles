@@ -1,4 +1,4 @@
-// Journal: every trip, most recent first, grouped by month, filtered by year and mode.
+// Journal: every trip, most recent first, grouped by journey (or by month), filtered by year and mode.
 
 import { api, type Mode, type Trip } from "../api";
 import { h } from "../dom";
@@ -6,7 +6,7 @@ import { formatDistance, formatMonth, formatNumber, formatPrice } from "../forma
 import { missingTracks } from "../tracks";
 import { freshBadges } from "./badges";
 import { importsBanner } from "./imports";
-import { tripCard } from "./tripCard";
+import { tripRows } from "./tripCard";
 
 const filters: { year: string; mode: Mode | "" } = { year: "", mode: "" };
 
@@ -96,19 +96,12 @@ export async function journalView(root: HTMLElement): Promise<void> {
     }
     const groups = new Map<string, Trip[]>();
     for (const trip of shown) {
-      const key = trip.departure_date.slice(0, 7);
-      groups.set(key, [...(groups.get(key) ?? []), trip]);
+      const key = trip.journey_id === null ? trip.departure_date.slice(0, 7) : `journey-${trip.journey_id}`;
+      const group = groups.get(key);
+      if (group) group.push(trip);
+      else groups.set(key, [trip]);
     }
-    list.replaceChildren(
-      ...[...groups].map(([month, monthTrips]) =>
-        h(
-          "section",
-          { class: "month" },
-          h("h2", {}, formatMonth(`${month}-01`)),
-          ...monthTrips.map((t) => tripCard(t)),
-        ),
-      ),
-    );
+    list.replaceChildren(...[...groups.values()].map(group));
   }
 
   renderModes();
@@ -138,4 +131,33 @@ export async function journalView(root: HTMLElement): Promise<void> {
 
 function stat(value: string, label: string): HTMLElement {
   return h("div", { class: "stat" }, h("span", { class: "value" }, value), h("span", { class: "label" }, label));
+}
+
+/** The trips of one journey, or those of a month that belong to none, with their totals. */
+function group(trips: Trip[]): HTMLElement {
+  const [first] = trips;
+  const prices = trips.flatMap((t) => (t.price_cents === null ? [] : [t.price_cents]));
+  const km = trips.reduce((sum, t) => sum + (t.distance_km ?? 0), 0);
+  const detail = [
+    `${trips.length} trajet${trips.length > 1 ? "s" : ""}`,
+    formatDistance(km, trips.some((t) => t.distance_estimated)),
+  ].join(", ");
+  return h(
+    "section",
+    { class: "trip-group" },
+    h(
+      "header",
+      {},
+      h(
+        "h2",
+        {},
+        first.journey_id === null
+          ? formatMonth(`${first.departure_date.slice(0, 7)}-01`)
+          : h("a", { href: `#/voyage/${first.journey_id}` }, first.journey_title ?? "Voyage"),
+      ),
+      h("span", { class: "detail" }, detail),
+      prices.length > 0 && h("span", { class: "price" }, formatPrice(prices.reduce((a, b) => a + b, 0))),
+    ),
+    tripRows(trips),
+  );
 }

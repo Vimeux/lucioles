@@ -80,6 +80,18 @@ export function formatDate(iso: string): string {
   return longDate.format(parseDate(iso));
 }
 
+const shortDate = new Intl.DateTimeFormat("fr-FR", { day: "numeric", month: "short", year: "numeric" });
+
+export function formatShortDate(iso: string): string {
+  return shortDate.format(parseDate(iso));
+}
+
+const dayOnly = new Intl.DateTimeFormat("fr-FR", { day: "numeric", month: "short" });
+
+export function formatDayMonth(iso: string): string {
+  return dayOnly.format(parseDate(iso));
+}
+
 export function formatDay(iso: string): string {
   return dayMonth.format(parseDate(iso));
 }

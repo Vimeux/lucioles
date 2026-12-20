@@ -16,7 +16,8 @@ import "maplibre-gl/dist/maplibre-gl.css";
 import workerUrl from "maplibre-gl/dist/maplibre-gl-worker.mjs?url";
 
 import { h, toast } from "../dom";
-import { flag, formatDate } from "../format";
+import { flag, formatDate, formatDistance, formatNumber } from "../format";
+import { icon, type IconName } from "../icons";
 import { mapContent } from "../night/shareContents";
 import { openShareDialog } from "../night/shareDialog";
 import { baseStyle, FAMILY_COLORS, FAMILY_LABELS, TERRITORY_COLOR } from "./style";
@@ -35,6 +36,8 @@ interface TripProps {
   from: string;
   to: string;
   pair_count: number;
+  km: number;
+  km_estimated: boolean;
 }
 
 interface StationProps {
@@ -71,6 +74,19 @@ const familyColor: ExpressionSpecification = [
   ...Object.entries(FAMILY_COLORS).flat(),
   FAMILY_COLORS.regional,
 ] as unknown as ExpressionSpecification;
+
+/** Widths follow the zoom: fine threads over Europe, full glow over a region. */
+const byZoom = (value: (scale: number) => ExpressionSpecification | number): ExpressionSpecification => [
+  "interpolate",
+  ["linear"],
+  ["zoom"],
+  3,
+  value(0.5),
+  6,
+  value(1),
+  10,
+  value(1.4),
+];
 
 /** More trips on the same pair of stations: wider, brighter line. */
 const byCount = (one: number, many: number): ExpressionSpecification => [
@@ -153,8 +169,8 @@ function createMap(): Promise<void> {
         layout: { "line-cap": "round", "line-join": "round" },
         paint: {
           "line-color": familyColor,
-          "line-width": byCount(7, 16),
-          "line-blur": byCount(5, 10),
+          "line-width": byZoom((s) => byCount(7 * s, 16 * s)),
+          "line-blur": byZoom((s) => byCount(5 * s, 10 * s)),
           "line-opacity": byCount(0.25, 0.5),
         },
       });
@@ -165,7 +181,7 @@ function createMap(): Promise<void> {
         layout: { "line-cap": "round", "line-join": "round" },
         paint: {
           "line-color": familyColor,
-          "line-width": byCount(1.3, 3.2),
+          "line-width": byZoom((s) => byCount(0.4 + 0.9 * s, 0.4 + 2.8 * s)),
           "line-opacity": byCount(0.8, 1),
         },
       });
@@ -177,8 +193,8 @@ function createMap(): Promise<void> {
         layout: { "line-cap": "round", "line-join": "round" },
         paint: {
           "line-color": "#fff6d6",
-          "line-width": 10,
-          "line-blur": 6,
+          "line-width": byZoom((s) => 10 * s),
+          "line-blur": byZoom((s) => 6 * s),
           "line-opacity": 0,
         },
       });
@@ -191,7 +207,7 @@ function createMap(): Promise<void> {
           filter: ["==", ["get", "phase"], phase],
           paint: {
             "circle-color": "#f6d365",
-            "circle-radius": ["interpolate", ["linear"], ["get", "visits"], 1, 7, 20, 14],
+            "circle-radius": byZoom((s) => ["interpolate", ["linear"], ["get", "visits"], 1, 7 * s, 20, 14 * s]),
             "circle-blur": 1,
             "circle-opacity": 0.35,
           },
@@ -203,7 +219,7 @@ function createMap(): Promise<void> {
         source: "stations",
         paint: {
           "circle-color": "#fff3c4",
-          "circle-radius": ["interpolate", ["linear"], ["get", "visits"], 1, 1.8, 20, 3.5],
+          "circle-radius": byZoom((s) => ["interpolate", ["linear"], ["get", "visits"], 1, 0.6 + 1.2 * s, 20, 0.6 + 2.9 * s]),
           "circle-opacity": 0.95,
         },
       });
@@ -331,8 +347,10 @@ function fit(trips: Feature<TripProps>[], animate: boolean): void {
   for (const t of trips) {
     for (const c of (t.geometry as GeoJSON.LineString).coordinates) bounds.extend(c as [number, number]);
   }
+  // As close as the screen allows: the overlay above, the counter and the tabs below.
+  const side = window.innerWidth < 600 ? 18 : 48;
   map.fitBounds(bounds, {
-    padding: { top: 140, bottom: 110, left: 40, right: 40 },
+    padding: { top: 130, bottom: 150, left: side, right: side },
     maxZoom: 9,
     animate,
     duration: animate ? 800 : 0,
@@ -364,6 +382,17 @@ async function loadTerritories(): Promise<void> {
   territories = (await response.json()) as typeof territories;
 }
 
+// --- Counter: kilometres and trips on the map, climbing as the trips light up ---
+const counterKm = h("span", { class: "km" });
+const counterTrips = h("span", { class: "trips" });
+const counter = h("a", { class: "map-counter", href: "#/stats" }, counterKm, counterTrips);
+
+function count(trips: Feature<TripProps>[]): void {
+  const km = trips.reduce((sum, t) => sum + t.properties.km, 0);
+  counterKm.textContent = formatDistance(km, trips.some((t) => t.properties.km_estimated));
+  counterTrips.textContent = `${formatNumber(trips.length)} trajet${trips.length > 1 ? "s" : ""}`;
+}
+
 function showAll(): void {
   cancelAnimationFrame(animationFrame);
   popup?.remove();
@@ -372,6 +401,7 @@ function showAll(): void {
   setSource("stations", stationsOf(trips));
   setSource("flash", []);
   drawTerritories(trips);
+  count(trips);
 }
 
 // --- Signature effect: trips light up one by one, in chronological order ---
@@ -390,6 +420,7 @@ function lightUp(): void {
   setSource("trips", []);
   setSource("stations", []);
   drawTerritories([]);
+  count([]);
 
   const frame = (now: number): void => {
     if (!map) return;
@@ -401,6 +432,7 @@ function lightUp(): void {
       setSource("trips", shown);
       setSource("stations", stationsOf(shown));
       drawTerritories(shown);
+      count(shown);
       setSource("flash", [trips[lit - 1]]);
     }
     // The flash fades over 700 ms after each new trip.
@@ -489,16 +521,12 @@ export async function mapView(root: HTMLElement): Promise<void> {
     legend.append(button);
   }
 
-  const territoryButton = h(
-    "button",
-    {
-      type: "button",
-      "aria-pressed": showTerritories ? "true" : "false",
-      style: `--family:${TERRITORY_COLOR}`,
-    },
-    h("span", { class: "dot square", "aria-hidden": "true" }),
-    "Territoires",
-  );
+  // Within reach of the thumb, above the tabs.
+  const tool = (name: IconName, label: string): HTMLButtonElement =>
+    h("button", { type: "button", class: "map-tool", "aria-label": label, title: label }, icon(name));
+
+  const territoryButton = tool("territories", "Pays et régions visités");
+  territoryButton.setAttribute("aria-pressed", showTerritories ? "true" : "false");
   territoryButton.addEventListener("click", async () => {
     showTerritories = !showTerritories;
     territoryButton.setAttribute("aria-pressed", showTerritories ? "true" : "false");
@@ -511,23 +539,17 @@ export async function mapView(root: HTMLElement): Promise<void> {
     }
     showAll();
   });
-  if (data.trips.features.length > 0) legend.append(territoryButton);
 
-  const replay = h(
-    "button",
-    { type: "button", class: "replay", "aria-label": "Rallumer les trajets" },
-    "✦",
-    h("span", { class: "word" }, " Rallumer"),
-  );
+  const replay = tool("replay", "Rallumer les trajets");
   replay.addEventListener("click", () => {
     fit(visibleTrips(), true);
     lightUp();
   });
 
-  const share = h("button", { type: "button", class: "replay", "aria-label": "Créer une image à partager" }, "↗");
+  const share = tool("share", "Créer une image à partager");
   share.addEventListener("click", () => void openShareDialog(() => mapContent(filters.year)));
 
-  const count = data.trips.features.length;
+  const total = data.trips.features.length;
   const overlay = h(
     "div",
     { class: "map-overlay" },
@@ -535,12 +557,13 @@ export async function mapView(root: HTMLElement): Promise<void> {
       "div",
       { class: "map-top" },
       h("h1", { class: "brand" }, "Lucioles"),
-      count > 0 && h("div", { class: "map-tools" }, yearSelect, replay, share),
+      total > 0 && yearSelect,
     ),
-    count > 0 && legend,
+    total > 0 && legend,
   );
+  const bottom = h("div", { class: "map-bottom" }, counter, h("div", { class: "map-tools" }, territoryButton, replay, share));
   const empty =
-    count === 0 &&
+    total === 0 &&
     h(
       "div",
       { class: "map-empty" },
@@ -549,7 +572,8 @@ export async function mapView(root: HTMLElement): Promise<void> {
     );
 
   root.classList.add("map-view");
-  root.replaceChildren(container as HTMLElement, overlay, ...(empty ? [empty] : []));
+  root.replaceChildren(container as HTMLElement, overlay, empty || bottom);
+  count(animated ? visibleTrips() : []);
 
   // Once the view is in the page: size the canvas, then draw.
   window.setTimeout(async () => {

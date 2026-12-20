@@ -59,24 +59,17 @@ export async function statsView(root: HTMLElement): Promise<void> {
   });
   header.append(select);
 
-  root.replaceChildren(header, badgesLink(), recapLinks(stats), figures(stats), families(stats), periods(stats, reload), territoriesSection(territories, stats.estimated_distances > 0));
+  root.replaceChildren(header, figures(stats), badgesLink(), recapLinks(stats), families(stats), periods(stats, reload), territoriesSection(territories, stats.estimated_distances > 0));
 }
 
-/** The chosen year, or every year. */
+/** The chosen year, or every year, on one line. */
 function recapLinks(s: Stats): HTMLElement {
-  if (year !== undefined) {
-    return h(
-      "a",
-      { class: "card-link", href: `#/recap/${year}` },
-      h("span", {}, `✦ Récap ${year}`),
-      h("span", { class: "detail" }, "Ton année en lucioles"),
-    );
-  }
+  const years = year === undefined ? s.years : [year];
   return h(
-    "div",
-    { class: "card-link recap-years" },
-    h("span", {}, "✦ Récaps"),
-    h("span", { class: "chips" }, ...s.years.map((y) => h("a", { class: "chip", href: `#/recap/${y}` }, String(y)))),
+    "section",
+    { class: "recaps" },
+    h("h2", {}, years.length > 1 ? "Récaps de l'année" : "Récap de l'année"),
+    h("div", { class: "recap-years" }, ...years.map((y) => h("a", { class: "button", href: `#/recap/${y}` }, String(y)))),
   );
 }
 
@@ -113,29 +106,25 @@ function figures(s: Stats): HTMLElement {
   return h(
     "div",
     { class: "figures" },
-    figure(formatDistance(s.distance_km, s.estimated_distances > 0), "parcourus", distanceDetail),
+    figure(formatDistance(s.distance_km, s.estimated_distances > 0), "parcourus", distanceDetail, "lead"),
+    figure(formatNumber(s.trips), plural(s.trips, "trajet", "trajets")),
+    figure(formatNumber(s.stations), plural(s.stations, "gare", "gares")),
     figure(
       `${s.estimated_trips > 0 ? "≈ " : ""}${formatLongDuration(s.duration_minutes)}`,
       "à bord",
       estimated,
     ),
-    figure(formatNumber(s.trips), plural(s.trips, "trajet", "trajets")),
     s.price_cents === null
       ? figure("—", "dépensés", "aucun prix noté")
       : figure(formatPrice(s.price_cents), "dépensés", priced),
-    figure(formatNumber(s.stations), plural(s.stations, "gare", "gares")),
-    figure(
-      formatNumber(s.countries.length),
-      "pays",
-      s.countries.map((c) => flag(c)).join(" "),
-    ),
+    figure(formatNumber(s.countries.length), "pays", s.countries.map((c) => flag(c)).join(" "), "countries"),
   );
 }
 
-function figure(value: string, label: string, detail = ""): HTMLElement {
+function figure(value: string, label: string, detail = "", kind = ""): HTMLElement {
   return h(
     "div",
-    { class: "figure" },
+    { class: `figure ${kind}`.trim() },
     h("span", { class: "value" }, value),
     h("span", { class: "label" }, label),
     detail !== "" && h("span", { class: "detail" }, detail),
